@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 /** Stray processes could not be looked for or stopped. The message never holds a path. */
@@ -75,15 +75,70 @@ function cwdOf(procRoot: string, pid: number): string | undefined {
   }
 }
 
-/** Live processes, other than the protected ones, whose working directory is `dir` or below it. */
-function findStrays(procRoot: string, dir: string, skip: ReadonlySet<number>): number[] {
+const CD_PREFIX = '--cd=';
+
+/** The folder being cleaned, as given and as its real path. */
+interface Target {
+  real: string;
+  given: string;
+}
+
+function ownedByMe(procRoot: string, pid: number): boolean {
+  const uid = process.getuid?.();
+  if (uid === undefined) return false;
+  try {
+    return statSync(join(procRoot, String(pid))).uid === uid;
+  } catch {
+    return false;
+  }
+}
+
+function argumentsOf(procRoot: string, pid: number): string[] {
+  try {
+    return readFileSync(join(procRoot, String(pid), 'cmdline'), 'utf8').split('\0');
+  } catch {
+    return [];
+  }
+}
+
+/** True when `arg` is exactly a path at or below `dir`, not a longer text that mentions it. */
+function namesPathIn(arg: string, dir: string): boolean {
+  if (arg === dir) return true;
+  const prefix = dir.endsWith(sep) ? dir : dir + sep;
+  return arg.startsWith(prefix) && !/\s/.test(arg.slice(prefix.length));
+}
+
+function argumentNamesTarget(arg: string, target: Target): boolean {
+  const path = arg.startsWith(CD_PREFIX) ? arg.slice(CD_PREFIX.length) : arg;
+  if (!isAbsolute(path)) return false;
+  return namesPathIn(path, target.real) || namesPathIn(path, target.given);
+}
+
+/** For a process whose `cwd` is hidden: one of its arguments after the first names the folder. */
+function commandNamesTarget(procRoot: string, pid: number, target: Target): boolean {
+  if (!ownedByMe(procRoot, pid)) return false;
+  return argumentsOf(procRoot, pid)
+    .slice(1)
+    .some((arg) => argumentNamesTarget(arg, target));
+}
+
+function worksIn(procRoot: string, pid: number, target: Target): boolean {
+  const cwd = cwdOf(procRoot, pid);
+  if (cwd !== undefined) return isAtOrBelow(cwd, target.real);
+  return commandNamesTarget(procRoot, pid, target);
+}
+
+/**
+ * Live processes, other than the protected ones, whose working directory is `dir` or below it; when the working
+ * directory cannot be read, those of this user whose command line names `dir` or a path below it.
+ */
+function findStrays(procRoot: string, target: Target, skip: ReadonlySet<number>): number[] {
   const out: number[] = [];
   for (const name of readdirSync(procRoot)) {
     if (!/^\d+$/.test(name)) continue;
     const pid = Number(name);
     if (skip.has(pid)) continue;
-    const cwd = cwdOf(procRoot, pid);
-    if (cwd === undefined || !isAtOrBelow(cwd, dir)) continue;
+    if (!worksIn(procRoot, pid, target)) continue;
     const stat = readStat(procRoot, pid);
     if (stat === undefined || FINISHED_STATES.has(stat.state)) continue;
     out.push(pid);
@@ -114,7 +169,7 @@ export async function stopStrays(dir: string, options: StrayOptions = {}): Promi
   if (!existsSync(procRoot)) throw new StrayError('cannot look for stray processes: no /proc');
   const kill = options.kill ?? defaultKill;
   const sleep = options.sleep ?? ((ms: number) => delay(ms));
-  const target = realDir(dir);
+  const target: Target = { real: realDir(dir), given: resolve(dir) };
   const skip = protectedPids(procRoot);
   const killed = new Set<number>();
   let remaining: number[] = [];

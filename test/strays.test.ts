@@ -32,11 +32,56 @@ describe('stopStrays with a fake process table', () => {
     mkdirSync(work);
   });
 
-  function fakeProcess(pid: number, cwd: string, ppid: number, state = 'S'): void {
+  function fakeProcess(pid: number, cwd: string | undefined, ppid: number, state = 'S', args: string[] = []): void {
     mkdirSync(join(proc, String(pid)));
-    symlinkSync(cwd, join(proc, String(pid), 'cwd'));
+    if (cwd !== undefined) symlinkSync(cwd, join(proc, String(pid), 'cwd'));
     writeFileSync(join(proc, String(pid), 'stat'), `${pid} (odd) name) ${state} ${ppid} 1 1 0\n`);
+    writeFileSync(join(proc, String(pid), 'cmdline'), args.map((arg) => `${arg}\0`).join(''));
   }
+
+  function strays(): Promise<{ count: number; killed: number[] }> {
+    const killed: number[] = [];
+    let scans = 0;
+    const kill = (pid: number): void => {
+      killed.push(pid);
+      scans += 1;
+      rmSync(join(proc, String(pid)), { recursive: true });
+    };
+    return stopStrays(work, { procRoot: proc, kill, sleep: noSleep }).then((count) => {
+      expect(scans).toBe(count);
+      return { count, killed: killed.sort((a, b) => a - b) };
+    });
+  }
+
+  it('kills a process with a hidden cwd whose arguments name the folder', async () => {
+    fakeProcess(20, undefined, 1, 'S', ['tirion', '--prompt', 'go', '--cd', work]);
+    fakeProcess(21, undefined, 1, 'S', ['tirion', `--cd=${work}`]);
+    fakeProcess(22, undefined, 1, 'S', ['tirion', '--cd', join(work, 'sub')]);
+    expect(await strays()).toEqual({ count: 3, killed: [20, 21, 22] });
+  });
+
+  it('spares hidden processes naming a sibling, a relative path or the folder only inside text', async () => {
+    fakeProcess(30, undefined, 1, 'S', ['tirion', '--cd', `${work}-other`]);
+    fakeProcess(31, undefined, 1, 'S', ['tirion', '--prompt', `clean ${work} now`]);
+    fakeProcess(32, undefined, 1, 'S', ['tirion', '--prompt', `${work}/a is broken, fix it`]);
+    fakeProcess(33, undefined, 1, 'S', [work]);
+    fakeProcess(34, undefined, 1, 'S', ['tirion', '--cd', 'work']);
+    fakeProcess(35, undefined, 1, 'S', []);
+    expect(await strays()).toEqual({ count: 0, killed: [] });
+  });
+
+  it('lets a readable cwd decide even when the arguments name the folder', async () => {
+    fakeProcess(40, root, 1, 'S', ['vim', join(work, 'file.ts')]);
+    fakeProcess(41, root, 1, 'S', ['tirion', '--cd', work]);
+    expect(await strays()).toEqual({ count: 0, killed: [] });
+  });
+
+  it('spares protected ancestors with a hidden cwd naming the folder', async () => {
+    const parent = process.pid + 100_000;
+    fakeProcess(process.pid, undefined, parent, 'S', ['node', '--cd', work]);
+    fakeProcess(parent, undefined, 1, 'S', ['tirion', `--cd=${work}`]);
+    expect(await strays()).toEqual({ count: 0, killed: [] });
+  });
 
   it('throws without a process table', async () => {
     await expect(stopStrays(work, { procRoot: join(root, 'none') })).rejects.toThrow('cannot look for stray processes: no /proc');
