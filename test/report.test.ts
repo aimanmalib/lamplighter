@@ -107,8 +107,8 @@ describe('buildReport', () => {
     const doc = build(w.journal.entries());
     const [a, b] = section(doc, 'merged').table!.rows;
     expect(a).toEqual([
-      { text: 'AZ-A' },
-      { text: t.t('report.values.line', { file: 'src/a.ts', line: 12 }) },
+      { text: 'S1481', href: 'https://sonar.example/project/issues?id=crew%20target&issues=AZ-A&open=AZ-A' },
+      { text: t.t('report.values.line', { file: 'src/a.ts', line: 12 }), wrap: true },
       { text: '#11', href: `${PULL}11` },
       { text: t.t('report.values.analysis', { gate: 'OK' }), href: 'https://sonar.example/dashboard?id=crew%20target&pullRequest=11' },
       { text: MERGE_A.slice(0, 12), href: `https://github.com/crew-owner/target/commit/${MERGE_A}` },
@@ -117,7 +117,15 @@ describe('buildReport', () => {
     ]);
     expect(b![5]).toEqual({ text: t.t('report.values.notConfirmed') });
     const needs = section(doc, 'needs-you').table!.rows;
-    expect(needs.map((row) => row[4])).toEqual([{ text: '#12', href: `${PULL}12` }, { text: '#14' }]);
+    expect(needs.map((row) => row[4])).toEqual([
+      { text: t.t('report.values.mergedPullRequest', { n: 12 }), href: `${PULL}12` },
+      { text: '#14', href: `${PULL}14` },
+    ]);
+    expect(needs.map((row) => row[3])).toEqual([
+      { text: 'merged, but SonarQube still lists the issue', wrap: true },
+      { text: 'The quality gate is ERROR on the pull request (new_coverage).', wrap: true },
+    ]);
+    expect(section(doc, 'skipped').table!.rows[0]![0]!.text).toBe('S1854');
     expect(needs.map((row) => row[2]!.text)).toEqual([t.t('report.steps.record'), t.t('report.steps.verify')]);
     const drills = section(doc, 'drills');
     expect(drills.table!.rows.map((row) => row.map((c) => c.text))).toEqual([
@@ -139,8 +147,7 @@ describe('buildReport', () => {
     withNarrative(w, 'The crew merged 99 fixes.');
     const t = loadLocale('en');
     const summary = section(build(w.journal.entries()), 'summary').paragraphs;
-    expect(summary[0]).toBe(t.t('report.summary.missing', { problem: 'the text holds numbers that are not in the facts: 99' }));
-    expect(summary[1]).toBe(t.t('report.summary.note'));
+    expect(summary).toEqual([t.t('report.summary.missing', { problem: 'the text holds numbers that are not in the facts: 99' })]);
     withNarrative(w, NARRATIVE, { merged: 2 });
     expect(section(build(w.journal.entries()), 'summary').paragraphs[0]).toMatch(/6\.5/);
     expect(section(build(w.journal.entries()), 'summary').paragraphs[0]).not.toBe(NARRATIVE);
@@ -148,7 +155,23 @@ describe('buildReport', () => {
 
   it('leaves out a narrative written for another locale', () => {
     const { w } = fullNight();
-    expect(section(build(w.journal.entries(), 'ms'), 'summary').paragraphs[0]).toBe(loadLocale('ms').t('report.summary.none'));
+    expect(section(build(w.journal.entries(), 'ms'), 'summary').paragraphs).toEqual([loadLocale('ms').t('report.summary.none')]);
+    expect(section(build([]), 'summary').paragraphs).toEqual([loadLocale('en').t('report.summary.none')]);
+  });
+
+  it('names an issue by its key without a rule, and renders a row for an unknown issue', () => {
+    const doc = build([
+      entry(0, 'night.started', { startedAt: T0 }),
+      entry(1, 'task.started', { task: 'K', label: 'AZ-K', issue: { key: 'AZ-K' } }),
+      entry(2, 'task.finished', { task: 'K', label: 'AZ-K', outcome: 'skipped', reason: 'r' }),
+      entry(3, 'attempt.refused', { label: 'AZ-UNKNOWN', step: 'fix', attempt: 1, reason: 'r' }),
+      entry(4, 'task.finished', { outcome: 'needs-you', reason: 'r' }),
+    ]);
+    const issues = 'https://sonar.example/project/issues?id=crew%20target';
+    expect(section(doc, 'skipped').table!.rows[0]![0]).toEqual({ text: 'AZ-K', href: `${issues}&issues=AZ-K&open=AZ-K` });
+    expect(section(doc, 'undone').table!.rows[0]![0]).toEqual({ text: 'AZ-UNKNOWN', href: `${issues}&issues=AZ-UNKNOWN&open=AZ-UNKNOWN` });
+    expect(section(doc, 'needs-you').table!.rows[0]![0]).toEqual({ text: '' });
+    expect(toHtml(doc, 'en')).toContain('<td data-label="Issue"></td>');
   });
 
   it('renders an unfinished and an empty journal', () => {
@@ -237,16 +260,26 @@ describe('renderers', () => {
     expect(html).toContain('<table aria-labelledby="h-merged">');
     expect(html).toContain('<dl>');
     expect(html).toContain('data-label="');
+    expect(html).toContain('<td class="wrap" data-label="Where">');
+    expect(html).not.toMatch(/<td class="wrap" data-label="(?:Issue|Time)"/);
     expect(html).not.toMatch(/<script|<link|<img|<iframe|url\(|http:\/\//i);
     for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^https:\/\//);
   });
 
   it('style every colour through custom properties and stack tables on narrow screens', () => {
     expect(REPORT_STYLE).toContain('prefers-color-scheme: dark');
-    expect(REPORT_STYLE).toContain('max-width: 70ch');
-    expect(REPORT_STYLE).toContain('overflow-wrap: anywhere');
+    expect(REPORT_STYLE).toContain('main { max-width: 64rem;');
+    expect(REPORT_STYLE).toContain('p, .lead, dl { max-width: 70ch; }');
+    expect(REPORT_STYLE).toContain('th, td { overflow-wrap: normal; word-break: normal; }');
+    expect(REPORT_STYLE).toContain('td.wrap { overflow-wrap: anywhere; }');
     expect(REPORT_STYLE).toContain('content: attr(data-label)');
-    expect(REPORT_STYLE).toContain('@media (max-width: 639.98px)');
+    expect(REPORT_STYLE).toContain('@media (max-width: 47.99rem)');
+    expect(REPORT_STYLE).toContain('grid-template-columns: 7.5rem minmax(0, 1fr)');
+    expect(REPORT_STYLE).not.toContain('639.98px');
+    // The definition list keeps its two columns when stacked.
+    expect(REPORT_STYLE.match(/grid-template-columns: minmax\(0, 1fr\)/g)).toHaveLength(1);
+    expect(REPORT_STYLE).toMatch(/thead \{[^}]*position: absolute; top: 0; left: 0; width: 1px;[^}]*overflow: hidden;/);
+    expect(REPORT_STYLE).toContain('table { position: relative; }');
     expect(REPORT_STYLE).toContain('system-ui');
     expect(REPORT_STYLE).not.toMatch(/backdrop-filter|animation|transition|text-transform|uppercase/);
     for (const line of REPORT_STYLE.split('\n')) {

@@ -60,6 +60,7 @@
     },
     "values": {
       "pullRequest": "#{n}",
+      "mergedPullRequest": "#{n}, merged",
       "analysis": "{gate}, see analysis",
       "yes": "yes",
       "notConfirmed": "not confirmed",

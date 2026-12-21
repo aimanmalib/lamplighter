@@ -60,6 +60,7 @@
     },
     "values": {
       "pullRequest": "#{n}",
+      "mergedPullRequest": "#{n}, sudah digabungkan",
       "analysis": "{gate}, lihat analisis",
       "yes": "ya",
       "notConfirmed": "belum disahkan",

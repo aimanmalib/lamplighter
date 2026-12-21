@@ -21,7 +21,8 @@ function cellHtml(cell: Cell, label: string): string {
   const url = safeHttpsUrl(cell.href);
   const text = escapeHtml(cell.text);
   const content = url === undefined || text === '' ? text : `<a href="${escapeHtml(url)}">${text}</a>`;
-  return `<td data-label="${escapeHtml(label)}">${content}</td>`;
+  const wrap = cell.wrap === true ? ' class="wrap"' : '';
+  return `<td${wrap} data-label="${escapeHtml(label)}">${content}</td>`;
 }
 
 function tableHtml(table: Table, headingId: string): string[] {

@@ -175,9 +175,14 @@ async function act(opts: GatekeeperStepOptions, gatekeeper: Gatekeeper, ctx: Ste
 function journalledReceipt(opts: GatekeeperStepOptions, label: string, pullRequest: number, head: string): JsonObject | undefined {
   return opts.journal
     .entries()
-    .filter((e) => e.event === 'gate.receipt' && e.data.label === label && e.data.pullRequest === pullRequest)
-    .filter((e) => e.data.status === 'OK' && e.data.revision === head)
-    .at(-1)?.data;
+    .findLast(
+      (e) =>
+        e.event === 'gate.receipt' &&
+        e.data.label === label &&
+        e.data.pullRequest === pullRequest &&
+        e.data.status === 'OK' &&
+        e.data.revision === head,
+    )?.data;
 }
 
 async function reconcile(opts: GatekeeperStepOptions, ctx: StepContext, handed: HandedOver): Promise<JsonObject | undefined> {

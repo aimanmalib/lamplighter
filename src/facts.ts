@@ -18,6 +18,8 @@ export interface IssueRef {
   rule: string;
   file: string;
   line: number | null;
+  /** The issue on SonarQube; `null` without a host, a project or a key. */
+  issueUrl: string | null;
 }
 
 export interface MergedFact extends IssueRef {
@@ -119,9 +121,21 @@ function resultOf(entry: JournalEntry | undefined): JsonRecord {
   return isRecord(result) ? result : {};
 }
 
-function refOf(issue: unknown, label: string): IssueRef {
+function trimSlash(text: string): string {
+  return text.endsWith('/') ? text.slice(0, -1) : text;
+}
+
+function issueUrl(links: ReportLinks, key: string): string | null {
+  if (key === '' || links.sonarHost === '' || links.sonarProject === '') return null;
+  const id = encodeURIComponent(links.sonarProject);
+  const issue = encodeURIComponent(key);
+  return `${trimSlash(links.sonarHost)}/project/issues?id=${id}&issues=${issue}&open=${issue}`;
+}
+
+function refOf(issue: unknown, label: string, links: ReportLinks): IssueRef {
   const rec = isRecord(issue) ? issue : {};
-  return { issue: str(rec.key) ?? label, rule: str(rec.rule) ?? '', file: str(rec.file) ?? '', line: int(rec.startLine) };
+  const key = str(rec.key) ?? label;
+  return { issue: key, rule: str(rec.rule) ?? '', file: str(rec.file) ?? '', line: int(rec.startLine), issueUrl: issueUrl(links, key) };
 }
 
 function trackOf(tracks: Map<string, TaskTrack>, entry: JournalEntry): TaskTrack | undefined {
@@ -137,38 +151,37 @@ function noteStep(track: TaskTrack, entry: JournalEntry): void {
   else if (step === 'record') track.record = entry;
 }
 
-function noteFinished(tracks: Map<string, TaskTrack>, entry: JournalEntry): void {
+function noteFinished(tracks: Map<string, TaskTrack>, entry: JournalEntry, links: ReportLinks): void {
   const known = trackOf(tracks, entry);
   if (known !== undefined) {
     known.finished = entry;
     return;
   }
   const label = str(entry.data.label) ?? '';
-  tracks.set(str(entry.data.task) ?? `#${entry.seq}`, { ref: refOf(undefined, label), finished: entry });
+  tracks.set(str(entry.data.task) ?? `#${entry.seq}`, { ref: refOf(undefined, label, links), finished: entry });
 }
 
 /** Every task of the night by task id, in the order they started, with the entries the report needs. */
-function collectTasks(entries: readonly JournalEntry[]): { tasks: Map<string, TaskTrack>; byLabel: Map<string, IssueRef> } {
+function collectTasks(
+  entries: readonly JournalEntry[],
+  links: ReportLinks,
+): { tasks: Map<string, TaskTrack>; byLabel: Map<string, IssueRef> } {
   const tasks = new Map<string, TaskTrack>();
   const byLabel = new Map<string, IssueRef>();
   for (const entry of entries) {
     if (entry.event === 'task.started') {
       const label = str(entry.data.label) ?? '';
-      const ref = refOf(entry.data.issue, label);
+      const ref = refOf(entry.data.issue, label, links);
       tasks.set(str(entry.data.task) ?? `#${entry.seq}`, { ref });
       byLabel.set(label, ref);
     } else if (entry.event === 'step.finished') {
       const track = trackOf(tasks, entry);
       if (track !== undefined) noteStep(track, entry);
     } else if (entry.event === 'task.finished') {
-      noteFinished(tasks, entry);
+      noteFinished(tasks, entry, links);
     }
   }
   return { tasks, byLabel };
-}
-
-function trimSlash(text: string): string {
-  return text.endsWith('/') ? text.slice(0, -1) : text;
 }
 
 function analysisUrl(links: ReportLinks, pullRequest: number | null): string | null {
@@ -224,12 +237,13 @@ interface Outcomes {
 function outcomes(tasks: Map<string, TaskTrack>, links: ReportLinks): Outcomes {
   const out: Outcomes = { merged: [], skipped: [], needsYou: [], openTask: false };
   for (const track of tasks.values()) {
+    // A merge that landed is listed even when the journal ends before its task finished.
+    if (track.merge !== undefined) out.merged.push(mergedFact(track, track.merge, links));
     const { finished } = track;
     if (finished === undefined) {
       out.openTask = true;
       continue;
     }
-    if (track.merge !== undefined) out.merged.push(mergedFact(track, track.merge, links));
     const outcome = finished.data.outcome;
     if (outcome === 'skipped') out.skipped.push({ ...track.ref, reason: str(finished.data.reason) ?? '', time: finished.t });
     else if (outcome !== 'merged') out.needsYou.push(needsYouFact(track, finished));
@@ -237,13 +251,13 @@ function outcomes(tasks: Map<string, TaskTrack>, links: ReportLinks): Outcomes {
   return out;
 }
 
-function undoneFacts(entries: readonly JournalEntry[], byLabel: Map<string, IssueRef>): UndoneFact[] {
+function undoneFacts(entries: readonly JournalEntry[], byLabel: Map<string, IssueRef>, links: ReportLinks): UndoneFact[] {
   const out: UndoneFact[] = [];
   for (const entry of entries) {
     if (entry.event !== 'attempt.refused') continue;
     const label = str(entry.data.label) ?? '';
     out.push({
-      ...(byLabel.get(label) ?? refOf(undefined, label)),
+      ...(byLabel.get(label) ?? refOf(undefined, label, links)),
       step: str(entry.data.step) ?? '',
       attempt: int(entry.data.attempt),
       reason: str(entry.data.reason) ?? '',
@@ -324,7 +338,8 @@ function issueCounts(entries: readonly JournalEntry[], started: JournalEntry | u
 function hoursBetween(start: string | null, end: string | null): number {
   const ms = Date.parse(end ?? '') - Date.parse(start ?? '');
   if (!Number.isFinite(ms) || ms <= 0) return 0;
-  return Math.round(ms / (HOUR_MS / 10)) / 10;
+  // Rounded down: a night of 5.99 hours is no six-hour night.
+  return Math.floor(ms / (HOUR_MS / 10)) / 10;
 }
 
 function drillsPlanned(started: JournalEntry | undefined): number | null {
@@ -338,7 +353,7 @@ export function nightFacts(entries: readonly JournalEntry[], links: ReportLinks)
   const finished = entries.find((e) => e.event === 'night.finished');
   const startedAt = str(started?.data.startedAt) ?? started?.t ?? entries[0]?.t ?? null;
   const endedAt = finished?.t ?? entries.at(-1)?.t ?? null;
-  const { tasks, byLabel } = collectTasks(entries);
+  const { tasks, byLabel } = collectTasks(entries, links);
   const { merged, skipped, needsYou, openTask } = outcomes(tasks, links);
   const { drills, unplannedRestarts } = drillFacts(entries);
   const work = repeatedWork(entries);
@@ -357,7 +372,7 @@ export function nightFacts(entries: readonly JournalEntry[], links: ReportLinks)
     skipped,
     needsYou,
     dropped: entries.filter((e) => e.event === 'task.dropped').length,
-    undone: undoneFacts(entries, byLabel),
+    undone: undoneFacts(entries, byLabel, links),
     drills,
     drillsPlanned: drillsPlanned(started),
     unplannedRestarts,

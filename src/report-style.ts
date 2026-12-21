@@ -1,7 +1,7 @@
 /**
  * The stylesheet of the HTML report. Every colour is a custom property; light and dark follow the reader's system.
- * Below 640 px each table row becomes a stacked block whose cells name their column, so a 320 px screen never
- * scrolls sideways.
+ * Below 48rem each table row becomes a stacked block whose cells name their column beside their value, so a 320 px
+ * screen never scrolls sideways. Above it words in table cells never break inside, except in cells marked `wrap`.
  */
 export const REPORT_STYLE = `
 :root {
@@ -34,7 +34,8 @@ body {
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-main { max-width: 70ch; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+p, .lead, dl { max-width: 70ch; }
 h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.75rem; }
 h2 { font-size: 1.2rem; line-height: 1.3; margin: 2rem 0 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 p { margin: 0.5rem 0; }
@@ -46,15 +47,23 @@ dl > div { display: contents; }
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.95rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+th, td { overflow-wrap: normal; word-break: normal; }
+td.wrap { overflow-wrap: anywhere; }
 th { background: var(--panel); font-weight: 600; }
-@media (max-width: 639.98px) {
-  table, tbody, tr, td { display: block; width: 100%; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  table { position: relative; }
+  table, tbody, tr { display: block; width: 100%; }
+  thead {
+    position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  thead tr { width: 1px; height: 1px; padding: 0; margin: 0; border: 0; }
   tr { border: 1px solid var(--line); border-radius: 0.4rem; margin: 0 0 0.75rem; padding: 0.25rem 0.5rem; background: var(--panel); }
-  td { border-bottom: 0; padding: 0.25rem 0; }
-  td::before { content: attr(data-label); display: block; font-weight: 600; color: var(--muted); }
-  dl { grid-template-columns: minmax(0, 1fr); }
-  dd { text-align: left; margin-bottom: 0.25rem; }
+  td {
+    display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 0.75rem;
+    border-bottom: 0; padding: 0.2rem 0; overflow-wrap: anywhere;
+  }
+  td::before { content: attr(data-label); font-weight: 600; color: var(--muted); }
 }
 `;

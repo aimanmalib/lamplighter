@@ -8,7 +8,6 @@ const MAX_REASONS = 5;
 const TOKEN_SPLIT = /[\s()[\]{}<>"'`;:!?/\\|=*\u2018\u2019\u201C\u201D\u2013\u2014-]+/u;
 const WORD_SPLIT = /[^\p{L}]+/u;
 const PATH_SPLIT = /[\s'"`()[\]{}<>,;=]+/;
-const NUMBER = /^\d+(?:,\d{3})*(?:\.\d+)?$/;
 const DIGIT = /\d/;
 const URL_LIKE = /[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\bjavascript:/i;
 const HTML_TAG = /<\/?[a-z!][^<>]*>/i;
@@ -45,27 +44,29 @@ function perRule(merged: NightFacts['merged']): JsonObject[] {
   return [...counts.keys()].sort(compareCodeUnits).map((rule) => ({ rule, merged: counts.get(rule) ?? 0 }));
 }
 
-/** Only what the Reporter may talk about: counts, hours, money and reasons. No sha, no url, no issue key. */
+/**
+ * Only what the Reporter may talk about: counts, hours and reasons. No sha, no url, no issue key, and no money,
+ * because the Reporter's own call costs money and would make its sum differ from the report's.
+ */
 export function narrativeInput(facts: NightFacts): JsonObject {
   return {
     hours: facts.hours,
     finished: facts.finished,
     stopReason: facts.stopReason,
     merged: facts.merged.length,
-    confirmed: facts.merged.filter((m) => m.confirmed).length,
+    mergedAndConfirmedClosedBySonarQube: facts.merged.filter((m) => m.confirmed).length,
     skipped: facts.skipped.length,
     needsYou: facts.needsYou.length,
-    undone: facts.undone.length,
-    drills: facts.drills.length,
-    repeated: facts.repeated,
+    attemptsThrownAwayThenRetried: facts.undone.length,
+    plannedCrashDrills: facts.drills.length,
+    finishedWorkDoneAgainAfterRestarts: facts.repeated,
     unplannedRestarts: facts.unplannedRestarts,
     mergedPerRule: perRule(facts.merged),
     issuesBefore: facts.issues.before,
     issuesAfter: facts.issues.after,
-    costUsd: facts.cost.usd,
     skippedReasons: reasons(facts.skipped),
     needsYouReasons: reasons(facts.needsYou),
-    undoneReasons: reasons(facts.undone),
+    attemptsThrownAwayReasons: reasons(facts.undone),
   };
 }
 
@@ -76,12 +77,27 @@ function stripEdges(token: string): string {
   return out;
 }
 
+function allDigits(text: string): boolean {
+  if (text === '') return false;
+  for (const char of text) if (char < '0' || char > '9') return false;
+  return true;
+}
+
+/** `1,204`, `1204`, `6.50`: digits with optional groups of three after commas, then an optional fraction. */
+function isNumber(token: string): boolean {
+  const dot = token.indexOf('.');
+  const whole = dot === -1 ? token : token.slice(0, dot);
+  if (dot !== -1 && !allDigits(token.slice(dot + 1))) return false;
+  const [first = '', ...groups] = whole.split(',');
+  return allDigits(first) && groups.every((group) => group.length === 3 && allDigits(group));
+}
+
 function classify(token: string): Kind | undefined {
   if (!DIGIT.test(token)) return undefined;
-  if (token.endsWith('%') && NUMBER.test(token.slice(0, -1))) {
+  if (token.endsWith('%') && isNumber(token.slice(0, -1))) {
     return { kind: 'percent', value: Number(token.slice(0, -1).replaceAll(',', '')) };
   }
-  if (NUMBER.test(token)) return { kind: 'number', value: Number(token.replaceAll(',', '')) };
+  if (isNumber(token)) return { kind: 'number', value: Number(token.replaceAll(',', '')) };
   return { kind: 'exact', text: token };
 }
 

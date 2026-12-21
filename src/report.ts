@@ -9,6 +9,8 @@ import { STEPS } from './steps.js';
 export interface Cell {
   text: string;
   href?: string;
+  /** Long text such as a file name or a reason, which may break anywhere. */
+  wrap?: true;
 }
 
 export interface Table {
@@ -89,8 +91,18 @@ function cell(text: string, href?: string | null): Cell {
   return href === undefined || href === null ? { text } : { text, href };
 }
 
-function where(c: Ctx, ref: IssueRef): string {
-  return ref.line === null ? ref.file : c.t('report.values.line', { file: ref.file, line: ref.line });
+function wrapCell(text: string): Cell {
+  return { text, wrap: true };
+}
+
+function where(c: Ctx, ref: IssueRef): Cell {
+  return wrapCell(ref.line === null ? ref.file : c.t('report.values.line', { file: ref.file, line: ref.line }));
+}
+
+/** The rule without its language prefix (`S1481`), or the issue key without a rule; linked to the issue. */
+function issueCell(ref: IssueRef): Cell {
+  const rule = ref.rule.slice(ref.rule.indexOf(':') + 1);
+  return cell(rule === '' ? ref.issue : rule, ref.issueUrl);
 }
 
 function stepText(c: Ctx, step: string | null): string {
@@ -98,32 +110,36 @@ function stepText(c: Ctx, step: string | null): string {
   return STEP_SET.has(step) ? c.t(`report.steps.${step}`) : step;
 }
 
-function pullRequestCell(c: Ctx, pullRequest: number | null, url: string | null, linked: boolean): Cell {
+function pullRequestCell(c: Ctx, pullRequest: number | null, url: string | null, merged = false): Cell {
   if (pullRequest === null) return cell('');
-  return cell(c.t('report.values.pullRequest', { n: pullRequest }), linked ? url : null);
+  return cell(c.t(merged ? 'report.values.mergedPullRequest' : 'report.values.pullRequest', { n: pullRequest }), url);
 }
 
 function table(c: Ctx, columns: string[], rows: Cell[][], empty: string): Table {
   return { columns: columns.map((name) => c.t(`report.columns.${name}`)), rows, empty: c.t(`report.empty.${empty}`) };
 }
 
-function narrativeEntryText(c: Ctx, entry: JournalEntry): string {
+/** The narrative when it may be shown, else the text saying why there is none. */
+function narrativeEntryText(c: Ctx, entry: JournalEntry): { text: string; shown: boolean } {
   const { text, problem, locale, maxWords } = entry.data;
   if (typeof text !== 'string') {
-    return typeof problem === 'string' ? c.t('report.summary.missing', { problem }) : c.t('report.summary.none');
+    const why = typeof problem === 'string' ? c.t('report.summary.missing', { problem }) : c.t('report.summary.none');
+    return { text: why, shown: false };
   }
-  if (typeof locale === 'string' && locale !== c.locale) return c.t('report.summary.none');
+  if (typeof locale === 'string' && locale !== c.locale) return { text: c.t('report.summary.none'), shown: false };
   const input: JsonObject = isRecord(entry.data.input) ? (entry.data.input as JsonObject) : {};
   const limit = typeof maxWords === 'number' && Number.isInteger(maxWords) && maxWords > 0 ? maxWords : Number.POSITIVE_INFINITY;
   // The journal could have been edited: the numbers check runs again on the journalled input.
   const again = narrativeProblem(text, input, limit);
-  return again === undefined ? text : c.t('report.summary.missing', { problem: again });
+  if (again === undefined) return { text, shown: true };
+  return { text: c.t('report.summary.missing', { problem: again }), shown: false };
 }
 
 function summary(c: Ctx, entries: readonly JournalEntry[]): Section {
   const entry = entries.findLast((e) => e.event === 'report.narrative');
-  const opening = entry === undefined ? c.t('report.summary.none') : narrativeEntryText(c, entry);
-  return { id: 'summary', heading: c.t('report.summary.heading'), paragraphs: [opening, c.t('report.summary.note')] };
+  const opening = entry === undefined ? { text: c.t('report.summary.none'), shown: false } : narrativeEntryText(c, entry);
+  const paragraphs = opening.shown ? [opening.text, c.t('report.summary.note')] : [opening.text];
+  return { id: 'summary', heading: c.t('report.summary.heading'), paragraphs };
 }
 
 function glance(c: Ctx): Section {
@@ -149,9 +165,9 @@ function glance(c: Ctx): Section {
 
 function merged(c: Ctx): Section {
   const rows = c.facts.merged.map((m) => [
-    cell(m.issue),
-    cell(where(c, m)),
-    pullRequestCell(c, m.pullRequest, m.url, true),
+    issueCell(m),
+    where(c, m),
+    pullRequestCell(c, m.pullRequest, m.url),
     cell(c.t('report.values.analysis', { gate: m.gate }), m.analysisUrl),
     cell(m.mergeSha.slice(0, SHORT_SHA), m.commitUrl),
     cell(m.confirmed ? c.t('report.values.yes') : c.t('report.values.notConfirmed')),
@@ -168,11 +184,11 @@ function merged(c: Ctx): Section {
 
 function undone(c: Ctx): Section {
   const rows = c.facts.undone.map((u) => [
-    cell(u.issue),
-    cell(where(c, u)),
+    issueCell(u),
+    where(c, u),
     cell(stepText(c, u.step)),
     cell(u.attempt === null ? '' : String(u.attempt)),
-    cell(u.reason),
+    wrapCell(u.reason),
     cell(c.time(u.time)),
   ]);
   return {
@@ -184,7 +200,7 @@ function undone(c: Ctx): Section {
 }
 
 function skipped(c: Ctx): Section {
-  const rows = c.facts.skipped.map((s) => [cell(s.issue), cell(where(c, s)), cell(s.reason), cell(c.time(s.time))]);
+  const rows = c.facts.skipped.map((s) => [issueCell(s), where(c, s), wrapCell(s.reason), cell(c.time(s.time))]);
   return {
     id: 'skipped',
     heading: c.t('report.sections.skipped'),
@@ -195,10 +211,10 @@ function skipped(c: Ctx): Section {
 
 function needsYou(c: Ctx): Section {
   const rows = c.facts.needsYou.map((n) => [
-    cell(n.issue),
-    cell(where(c, n)),
+    issueCell(n),
+    where(c, n),
     cell(stepText(c, n.step)),
-    cell(n.reason),
+    wrapCell(n.reason),
     pullRequestCell(c, n.pullRequest, n.url, n.merged),
     cell(c.time(n.time)),
   ]);

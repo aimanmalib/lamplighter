@@ -19,7 +19,7 @@ type AskInput = Parameters<AskAgent>[0];
 
 const GOOD =
   'The crew merged 2 fixes in 6.5 hours and SonarQube confirmed 1 of them. 2 tasks need you and 1 was skipped. ' +
-  'Open issues went from 40 to 38 for USD 1.84. One drill, and the crew got up again without a coffee.';
+  'Open issues went from 40 to 38. 2 drills, and the crew got up again each time.';
 
 function config(): LamplighterConfig {
   const cfg = testConfig();
@@ -86,8 +86,8 @@ describe('reporter', () => {
     expect(data).toMatchObject({ text: GOOD, problem: null, locale: 'en' });
     const input = data.input as JsonObject;
     expect(input).toEqual(JSON.parse(inputs[0]!.input));
-    // The input was taken before the call: the Reporter's own cost is in the facts now, not in the input.
-    expect(input.costUsd).toBe(1.84);
+    // The Reporter's own call costs money, so no sum goes into the input at all.
+    expect(input).not.toHaveProperty('costUsd');
     expect(nightFacts(entries, LINKS).cost.usd).toBe(1.85);
     expect(input.issuesAfter).toBe(COUNTED);
     expect(foreignNumbers(GOOD, input)).toEqual([]);
@@ -122,10 +122,7 @@ describe('reporter', () => {
     expect(narrative(w.journal)).toMatchObject({ text: null, problem: 'the answer has the wrong shape' });
     const t = loadLocale('en');
     const doc = buildReport(w.journal.entries(), { links: LINKS, translator: t, timeZone: 'UTC', night: 'n' });
-    expect(doc.sections[0]!.paragraphs).toEqual([
-      t.t('report.summary.missing', { problem: 'the answer has the wrong shape' }),
-      t.t('report.summary.note'),
-    ]);
+    expect(doc.sections[0]!.paragraphs).toEqual([t.t('report.summary.missing', { problem: 'the answer has the wrong shape' })]);
     expect(doc.sections.find((s) => s.id === 'merged')!.table!.rows).toHaveLength(2);
   });
 
@@ -179,5 +176,19 @@ describe('reporter', () => {
   it('writes its instructions for the configured language', () => {
     expect(reporterInstructions(120, 'ms')).toContain('at most 120 words in Malay');
     expect(reporterInstructions(120, 'en')).toContain('no number words');
+  });
+
+  it('forbids comparisons with the world and mentions of zero counts, except redone work', () => {
+    const text = reporterInstructions(120, 'en');
+    expect(text).toContain('Compare nothing with things outside the JSON: no prices, no coffee, no other teams.');
+    expect(text).toContain('A count of zero needs no mention, except that finishedWorkDoneAgainAfterRestarts may be reported as 0.');
+  });
+
+  it('refuses a sum of money, because the input holds none', async () => {
+    const w = writeNight(dirs.make());
+    const { ask, inputs } = fakeAsk([{ text: 'The crew merged 2 fixes for USD 1.84.' }, { text: GOOD }]);
+    await reporter(w.journal, ask).run();
+    expect(inputs).toHaveLength(2);
+    expect((JSON.parse(inputs[1]!.input) as JsonObject).note).toContain('1.84');
   });
 });

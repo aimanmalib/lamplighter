@@ -305,6 +305,22 @@ describe('step merge', () => {
     expect(merges(hub)).toHaveLength(1);
   });
 
+  it('reconciles with the last green receipt of this pull request and head', async () => {
+    const hub = fakeGitHub({ state: 'MERGED', mergeSha: MERGE_SHA, mergedAt: MERGED_AT });
+    const base = { label: task.issue.key, pullRequest: 7, revision: HEAD, status: 'OK', fetchedAt: FETCHED, executedAt: 'X' };
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-1' });
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-3' });
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-4', status: 'ERROR' });
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-5', revision: OTHER });
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-6', pullRequest: 8 });
+    journal.append('gatekeeper', 'gate.receipt', { ...base, analysis: 'AN-7', label: 'other' });
+    await expect(step(hub).merge(crashing(journal, false, {}))).rejects.toThrow('plug pulled');
+    const reopened = Journal.open(dir);
+    const out = await step(hub, fakeSonar().sonar, reopened).merge(ctxOn(reopened));
+    expect(out).toEqual({ status: 'done', data: { ...MERGED_DATA, analysis: 'AN-3', executedAt: 'X' } });
+    expect(merges(hub)).toEqual([]);
+  });
+
   it('stops with needs-you when someone else merged it', async () => {
     const hub = fakeGitHub({ state: 'MERGED', mergeSha: MERGE_SHA, mergedAt: MERGED_AT });
     await expect(step(hub).merge(crashing(journal, false, {}))).rejects.toThrow('plug pulled');
