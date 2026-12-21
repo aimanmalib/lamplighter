@@ -174,7 +174,10 @@ function workspaceIn(root: string, cfg: LamplighterConfig): Workspace {
 /** A seeded bare origin and its first clone, built once per test file; `makeTarget` copies it. */
 export interface Seed {
   root: string;
+  dir: string;
   baseSha: string;
+  /** The seed's own clone: a commit made here before the first `makeTarget` is in every copy. */
+  workspace: Workspace;
   cleanup(): void;
 }
 
@@ -196,9 +199,10 @@ export async function seedTarget(cfg: LamplighterConfig): Promise<Seed> {
   git(seed, 'commit', '--quiet', '-m', 'seed');
   git(seed, 'push', '--quiet', origin, 'main');
   rmSync(seed, { recursive: true, force: true });
-  await workspaceIn(root, cfg).ensure();
+  const workspace = workspaceIn(root, cfg);
+  await workspace.ensure();
   const baseSha = git(dir, 'rev-parse', 'HEAD');
-  return { root, baseSha, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, dir, baseSha, workspace, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 /**

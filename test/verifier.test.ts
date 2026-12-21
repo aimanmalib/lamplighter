@@ -25,6 +25,8 @@ import {
 } from './target-repo.js';
 
 let seed: Seed;
+/** The usual pin and fix, committed once in the seed: making two commits takes about 25 git processes. */
+let usual: Committed;
 let cfg: LamplighterConfig;
 let t: Target;
 let pinFile: string;
@@ -32,16 +34,24 @@ let pinFile: string;
 const BRIEF: JsonObject = { brief: 'Replace the index loop with for...of; test with [1, 2, 3] and [].', words: 13, reason: 'Safe.' };
 const PR_URL = 'https://github.com/crew-owner/target/pull/7';
 
-function put(file: string, text: string): void {
-  mkdirSync(join(t.dir, file, '..'), { recursive: true });
-  writeFileSync(join(t.dir, file), text);
+interface Committed {
+  pin: string;
+  fix: string;
+  results: StepResults;
 }
 
-async function commits(pinBody: string, fixed: string): Promise<{ pin: string; fix: string; results: StepResults }> {
-  put(pinFile, pinBody);
-  const pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
-  put('lib/a.js', fixed);
-  const fix = (await t.workspace.snapshot({ parent: pin, ref: 'refs/lamplighter/test/fix', message: 'fix' }))!;
+type Clone = Pick<Seed, 'dir' | 'baseSha' | 'workspace'>;
+
+function put(clone: Clone, file: string, text: string): void {
+  mkdirSync(join(clone.dir, file, '..'), { recursive: true });
+  writeFileSync(join(clone.dir, file), text);
+}
+
+async function commits(clone: Clone, pinBody: string, fixed: string): Promise<Committed> {
+  put(clone, pinFile, pinBody);
+  const pin = (await clone.workspace.snapshot({ parent: clone.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
+  put(clone, 'lib/a.js', fixed);
+  const fix = (await clone.workspace.snapshot({ parent: pin, ref: 'refs/lamplighter/test/fix', message: 'fix' }))!;
   const results: StepResults = {
     brief: BRIEF,
     pin: { commit: pin, file: pinFile, sessionId: 'session-p', attempts: 1 },
@@ -119,7 +129,11 @@ function expectCleanJournal(): void {
 }
 
 beforeAll(async () => {
-  seed = await seedTarget(targetConfig());
+  cfg = targetConfig();
+  pinFile = pinFileFor(cfg, issue());
+  seed = await seedTarget(cfg);
+  usual = await commits(seed, pinText(3, 5), FIXED_SOURCE);
+  await seed.workspace.checkout(seed.baseSha);
 });
 
 afterAll(() => seed.cleanup());
@@ -127,14 +141,13 @@ afterAll(() => seed.cleanup());
 beforeEach(async () => {
   cfg = targetConfig();
   t = await makeTarget(cfg, seed);
-  pinFile = pinFileFor(cfg, t.task.issue);
 });
 
 afterEach(() => t.cleanup());
 
 describe('verify', () => {
   it('re-checks both commits, pushes, opens the pull request and reads the receipt', async () => {
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { fix, results } = usual;
     const hub = fakeGitHub();
     const { analyse, scopes } = analyser();
     const out = await verifier(hub.github, fakeSonar(fix), analyse).verify(stepContext(t.journal, t.task, 'verify', results));
@@ -165,7 +178,7 @@ describe('verify', () => {
   });
 
   it('pushes nothing when the pin does not reach the lines on the old code', async () => {
-    const { fix, results } = await commits(pinText(9, 10), FIXED_SOURCE);
+    const { fix, results } = await commits(t, pinText(9, 10), FIXED_SOURCE);
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toMatchObject({ status: 'stop', outcome: 'needs-you' });
@@ -174,7 +187,7 @@ describe('verify', () => {
   });
 
   it('pushes nothing when the pin fails on the new code', async () => {
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE.replace('sum += item;', 'sum += item * 2;'));
+    const { fix, results } = await commits(t, pinText(3, 5), FIXED_SOURCE.replace('sum += item;', 'sum += item * 2;'));
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toEqual({ status: 'stop', outcome: 'needs-you', reason: 'Nothing was pushed: the pin test fails on the fixed code.' });
@@ -182,7 +195,7 @@ describe('verify', () => {
   });
 
   it('pushes nothing when the full suite fails', async () => {
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE.replace('n / 2', 'n / 3'));
+    const { fix, results } = await commits(t, pinText(3, 5), FIXED_SOURCE.replace('n / 2', 'n / 3'));
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toEqual({
@@ -195,7 +208,7 @@ describe('verify', () => {
 
   it('pushes nothing when the fix commit breaks the diff rules', async () => {
     passingRun(t);
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE.replace('(const item of items) {', '(const item of items) { // NOSONAR'));
+    const { fix, results } = await commits(t, pinText(3, 5), FIXED_SOURCE.replace('(const item of items) {', '(const item of items) { // NOSONAR'));
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect((out as { reason: string }).reason).toContain('the fix commit fails its check again: the fix adds a NOSONAR comment');
@@ -204,7 +217,7 @@ describe('verify', () => {
 
   it('throws on a receipt for another commit', async () => {
     passingRun(t);
-    const { pin, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { pin, results } = usual;
     const hub = fakeGitHub();
     const run = verifier(hub.github, fakeSonar(pin)).verify(stepContext(t.journal, t.task, 'verify', results));
     await expect(run).rejects.toThrow(`SonarQube analysed ${pin.slice(0, 12)}, not the fix commit`);
@@ -212,7 +225,7 @@ describe('verify', () => {
 
   it('names the failed metrics of a red gate and hands over the pull request', async () => {
     passingRun(t);
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { fix, results } = usual;
     const sonar = fakeSonar(fix);
     const red = sonar.receipt;
     sonar.receipt = async (pr, id) => ({ ...(await red(pr, id)), status: 'ERROR' });
@@ -227,7 +240,7 @@ describe('verify', () => {
 
   it('never takes an absent issue key as proof', async () => {
     passingRun(t);
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { fix, results } = usual;
     const other: SonarIssue = issue({ key: 'AZ-other', startLine: 4, endLine: 4 });
     const sonar = fakeSonar(fix, { openIssues: async () => [other] });
     const out = await verifier(fakeGitHub().github, sonar).verify(stepContext(t.journal, t.task, 'verify', results));
@@ -241,17 +254,17 @@ describe('verify', () => {
 
   it('stops when the pull request head is not the fix commit', async () => {
     passingRun(t);
-    const { pin, fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { pin, fix, results } = usual;
     const out = await verifier(fakeGitHub(pin).github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toMatchObject({ status: 'stop', outcome: 'needs-you', data: { pullRequest: 7, url: PR_URL } });
   });
 
   it('reuses an analysis that landed before a crash', async () => {
     passingRun(t);
-    const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
+    const { fix, results } = usual;
     const hub = fakeGitHub();
     const crashing = async (): Promise<never> => {
-      put('.scannerwork/report-task.txt', [
+      put(t, '.scannerwork/report-task.txt', [
         `projectKey=${cfg.target.sonarProject}`,
         'ceTaskId=TASK-9',
         `dashboardUrl=https://sonar.example/dashboard?id=${cfg.target.sonarProject}&pullRequest=7`,
