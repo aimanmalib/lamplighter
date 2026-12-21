@@ -96,7 +96,8 @@
     "maxBriefWords": 150,
     "excerptLines": 40,
     "feedbackLines": 40,
-    "maxReceiptAgeSeconds": 60
+    "maxReceiptAgeSeconds": 60,
+    "maxNarrativeWords": 120
   },
   "models": {
     "tirion": { "provider": "anthropic", "model": "claude-opus-5-5", "keyEnv": "ANTHROPIC_API_KEY" },

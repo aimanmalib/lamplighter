@@ -219,7 +219,8 @@
         "maxBriefWords",
         "excerptLines",
         "feedbackLines",
-        "maxReceiptAgeSeconds"
+        "maxReceiptAgeSeconds",
+        "maxNarrativeWords"
       ],
       "properties": {
         "maxChangedLines": { "$ref": "#/$defs/positiveInteger", "description": "Maximum changed lines in one fix." },
@@ -236,7 +237,8 @@
           "minimum": 1,
           "maximum": 60,
           "description": "Maximum age in seconds of the gate receipt the Gatekeeper merges on; it is read again when older."
-        }
+        },
+        "maxNarrativeWords": { "$ref": "#/$defs/positiveInteger", "description": "Maximum words of the Reporter's opening summary in the morning report." }
       }
     },
     "models": {

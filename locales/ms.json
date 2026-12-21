@@ -1,20 +1,106 @@
 {
   "report": {
-    "title": "Laporan pagi — {night}",
-    "sections": {
-      "merged": "Sudah digabungkan",
-      "reverted": "Dibatalkan semula",
-      "skipped": "Tidak diusik",
-      "needsYou": "Perlukan tindakan anda",
-      "drills": "Latihan gangguan",
-      "issues": "Isu",
-      "cost": "Kos",
-      "hours": "Masa bekerja"
+    "title": "Laporan pagi: {night}",
+    "lead": {
+      "finished": "Krew bekerja dari {start} hingga {end} ({zone}), {hours} jam, kemudian berhenti: {reason}.",
+      "unfinished": "Malam ini belum tamat. Jurnal meliputi {start} hingga {end} ({zone}), {hours} jam.",
+      "notStarted": "Jurnal ini belum mengandungi sebarang malam."
     },
-    "rootHash": "Cincang akar jurnal: {hash}",
-    "drill": {
-      "line": "Latihan {n}: bekalan diputuskan pada {time}, kerja bersambung dari langkah {step} daripada 6, {repeated} diulang"
-    }
+    "stopReason": {
+      "stopped": "seseorang memintanya berhenti",
+      "deadline": "malam sudah tamat",
+      "budget": "bajet sudah habis",
+      "max-tasks": "had tugasan sudah dicapai",
+      "queue-empty": "tiada lagi isu yang dibenarkan",
+      "other": "sebab tidak direkodkan"
+    },
+    "summary": {
+      "heading": "Ringkasan pelapor",
+      "missing": "Ringkasan tidak disertakan: {problem}.",
+      "none": "Tiada ringkasan ditulis untuk jurnal ini.",
+      "note": "Ditulis oleh ejen Omega daripada angka di bawah. Setiap angka di dalamnya sudah disemak dengan angka itu. Jadual dibuat oleh kod daripada jurnal."
+    },
+    "sections": {
+      "atAGlance": "Malam ini dalam angka",
+      "merged": "Sudah digabungkan",
+      "undone": "Dicuba dan dibatalkan",
+      "skipped": "Dilangkau",
+      "needsYou": "Perlukan anda",
+      "drills": "Latihan cabut palam",
+      "issues": "Isu SonarQube",
+      "cost": "Kos",
+      "proof": "Semak laporan ini"
+    },
+    "glance": {
+      "merged": "Sudah digabungkan",
+      "confirmed": "Disahkan tutup oleh SonarQube",
+      "skipped": "Dilangkau",
+      "needsYou": "Perlukan anda",
+      "undone": "Cubaan dibatalkan",
+      "drills": "Latihan yang dilepasi",
+      "repeated": "Kerja siap yang diulang",
+      "issues": "Isu terbuka, sebelum dan selepas",
+      "cost": "Kos",
+      "hours": "Jam"
+    },
+    "columns": {
+      "issue": "Isu",
+      "where": "Lokasi",
+      "pullRequest": "Permintaan tarik",
+      "gate": "Get",
+      "commit": "Komit",
+      "closed": "Isu ditutup",
+      "step": "Langkah",
+      "attempt": "Cubaan",
+      "reason": "Sebab",
+      "time": "Masa",
+      "pulledAt": "Palam dicabut",
+      "resumed": "Disambung dari",
+      "repeated": "Diulang"
+    },
+    "values": {
+      "pullRequest": "#{n}",
+      "analysis": "{gate}, lihat analisis",
+      "yes": "ya",
+      "notConfirmed": "belum disahkan",
+      "line": "{file} baris {line}",
+      "unknown": "tidak diukur",
+      "change": "{before} kepada {after}",
+      "of": "{n} daripada {total}",
+      "usd": "USD {amount}",
+      "step": "langkah {step} daripada {of} ({name})",
+      "betweenTasks": "antara dua isu",
+      "notResumed": "tidak disambung"
+    },
+    "steps": {
+      "brief": "taklimat",
+      "pin": "ujian pin",
+      "fix": "pembaikan",
+      "verify": "pengesahan",
+      "merge": "gabungan",
+      "record": "rekod"
+    },
+    "text": {
+      "merged": "Setiap satu lulus get kualiti SonarQube pada komit yang sama dengan yang digabungkan. Untuk membatalkannya, jalankan git revert dengan komit itu.",
+      "undone": "Cubaan yang dibuang oleh krew sebelum apa-apa dihantar. Cubaan seterusnya bermula semula daripada salinan bersih.",
+      "skipped": "Perancang meneliti isu ini dan memilih untuk tidak menyentuhnya.",
+      "needsYou": "Krew berhenti di sini. Tiada apa digabungkan melainkan baris itu menyatakannya.",
+      "drills": "Gangguan ini dirancang: masanya ditentukan sebelum malam bermula. Setiap satu ialah SIGKILL sebenar.",
+      "restarts": "Mula semula yang bukan latihan: {n}.",
+      "issuesMeasured": "Isu terbuka pada {branch}: {before} semasa malam bermula, {after} pada {time}.",
+      "issuesUnknown": "Isu terbuka tidak dikira sebelum dan selepas malam ini.",
+      "cost": "USD {amount} pada harga senarai, bagi {runs} larian model.",
+      "costUnknown": "Larian yang terputus sebelum melaporkan kos: {n}. Larian itu tidak termasuk dalam jumlah.",
+      "proof": "Jurnal ialah rantai: setiap baris memegang cincang baris sebelumnya. Laporan ini dibuat daripada {lines} baris yang berakhir dengan cincang di bawah. Jalankan npm run verify untuk menyemak rantai dan setiap gabungan."
+    },
+    "empty": {
+      "merged": "Tiada apa digabungkan.",
+      "undone": "Tiada cubaan dibuang.",
+      "skipped": "Tiada apa dilangkau.",
+      "needsYou": "Tiada apa menunggu anda.",
+      "drills": "Tiada latihan dijalankan."
+    },
+    "rootHash": "Cincang akar jurnal: {hash}"
   },
   "config": {
     "error": {

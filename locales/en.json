@@ -1,20 +1,106 @@
 {
   "report": {
-    "title": "Morning report — {night}",
+    "title": "Morning report: {night}",
+    "lead": {
+      "finished": "The crew worked from {start} to {end} ({zone}), {hours} hours, and then stopped: {reason}.",
+      "unfinished": "This night is not finished. The journal covers {start} to {end} ({zone}), {hours} hours.",
+      "notStarted": "This journal holds no night yet."
+    },
+    "stopReason": {
+      "stopped": "a person asked it to stop",
+      "deadline": "the night was over",
+      "budget": "the budget was used up",
+      "max-tasks": "the task limit was reached",
+      "queue-empty": "no allowed issue was left",
+      "other": "reason not recorded"
+    },
+    "summary": {
+      "heading": "The reporter's summary",
+      "missing": "The summary was left out: {problem}.",
+      "none": "No summary was written for this journal.",
+      "note": "Written by an Omega agent from the numbers below. Every number in it was checked against them. The tables are made by code from the journal."
+    },
     "sections": {
+      "atAGlance": "The night in numbers",
       "merged": "Merged",
-      "reverted": "Reverted",
+      "undone": "Tried and undone",
       "skipped": "Skipped",
       "needsYou": "Needs you",
-      "drills": "Crash drills",
-      "issues": "Issues",
+      "drills": "Pull-the-plug drills",
+      "issues": "SonarQube issues",
+      "cost": "Cost",
+      "proof": "Check this report"
+    },
+    "glance": {
+      "merged": "Merged",
+      "confirmed": "Confirmed closed by SonarQube",
+      "skipped": "Skipped",
+      "needsYou": "Needs you",
+      "undone": "Attempts undone",
+      "drills": "Drills survived",
+      "repeated": "Finished work done again",
+      "issues": "Open issues, before and after",
       "cost": "Cost",
       "hours": "Hours"
     },
-    "rootHash": "Journal root hash: {hash}",
-    "drill": {
-      "line": "Drill {n}: plug pulled at {time}, resumed from step {step} of 6, {repeated} repeated"
-    }
+    "columns": {
+      "issue": "Issue",
+      "where": "Where",
+      "pullRequest": "Pull request",
+      "gate": "Gate",
+      "commit": "Commit",
+      "closed": "Issue closed",
+      "step": "Step",
+      "attempt": "Attempt",
+      "reason": "Reason",
+      "time": "Time",
+      "pulledAt": "Plug pulled",
+      "resumed": "Resumed from",
+      "repeated": "Repeated"
+    },
+    "values": {
+      "pullRequest": "#{n}",
+      "analysis": "{gate}, see analysis",
+      "yes": "yes",
+      "notConfirmed": "not confirmed",
+      "line": "{file} line {line}",
+      "unknown": "not measured",
+      "change": "{before} to {after}",
+      "of": "{n} of {total}",
+      "usd": "USD {amount}",
+      "step": "step {step} of {of} ({name})",
+      "betweenTasks": "between two issues",
+      "notResumed": "not resumed"
+    },
+    "steps": {
+      "brief": "brief",
+      "pin": "pin test",
+      "fix": "fix",
+      "verify": "verify",
+      "merge": "merge",
+      "record": "record"
+    },
+    "text": {
+      "merged": "Each of these passed the SonarQube quality gate on exactly the commit that was merged. To undo one, run git revert with its commit.",
+      "undone": "Attempts the crew threw away before anything was pushed. The next attempt started again from a clean copy.",
+      "skipped": "The planner looked at these and chose not to touch them.",
+      "needsYou": "The crew stopped here. Nothing was merged unless the row says so.",
+      "drills": "These crashes were planned: the times were drawn before the night began. Each one is a real SIGKILL.",
+      "restarts": "Restarts that were not a drill: {n}.",
+      "issuesMeasured": "Open issues on {branch}: {before} when the night began, {after} at {time}.",
+      "issuesUnknown": "The open issues were not counted both before and after this night.",
+      "cost": "USD {amount} at list price, over {runs} model runs.",
+      "costUnknown": "Runs cut off before they reported a cost: {n}. They are not in the total.",
+      "proof": "The journal is a chain: each line holds the hash of the line before it. This report was made from {lines} lines ending in the hash below. Run npm run verify to check the chain and every merge."
+    },
+    "empty": {
+      "merged": "Nothing was merged.",
+      "undone": "No attempt was thrown away.",
+      "skipped": "Nothing was skipped.",
+      "needsYou": "Nothing is waiting for you.",
+      "drills": "No drill was run."
+    },
+    "rootHash": "Journal root hash: {hash}"
   },
   "config": {
     "error": {

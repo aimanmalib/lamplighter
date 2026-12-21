@@ -1,0 +1,298 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { nightFacts } from '../src/facts.js';
+import { loadLocale, localeKeys, type Locale, type Vars } from '../src/i18n.js';
+import { JOURNAL_FILE, verifyChain, type JournalEntry, type JsonObject } from '../src/journal.js';
+import { narrativeInput } from '../src/narrative.js';
+import { writeReport } from '../src/report-files.js';
+import { toHtml } from '../src/report-html.js';
+import { toMarkdown } from '../src/report-markdown.js';
+import { REPORT_STYLE } from '../src/report-style.js';
+import { buildReport, type ReportDocument } from '../src/report.js';
+import { tempDirs } from './crew-fakes.js';
+import { A, appendCounted, LINKS, MERGE_A, openNight, PULL, T0, writeNight, type NightWriter } from './night-journal.js';
+
+const dirs = tempDirs('lamplighter-report-');
+afterEach(() => dirs.cleanup());
+
+const ZONE = 'Asia/Kuala_Lumpur';
+const NARRATIVE = 'The crew merged 2 fixes in 6.5 hours. 2 tasks need you. Open issues went from 40 to 38.';
+const OPTIONS = { links: LINKS, locale: 'en' as Locale, defaultLocale: 'en' as Locale, timeZone: ZONE };
+const SECTION_IDS = ['summary', 'at-a-glance', 'merged', 'undone', 'skipped', 'needs-you', 'drills', 'issues', 'cost', 'proof'];
+
+function withNarrative(w: NightWriter, text = NARRATIVE, input?: JsonObject): void {
+  const facts = narrativeInput(nightFacts(w.journal.entries(), LINKS));
+  w.journal.append('reporter', 'report.narrative', { text, problem: null, locale: 'en', maxWords: 120, input: input ?? facts });
+}
+
+function fullNight(): { dir: string; w: NightWriter } {
+  const dir = dirs.make();
+  const w = writeNight(dir);
+  appendCounted(w);
+  withNarrative(w);
+  return { dir, w };
+}
+
+function translator(locale: Locale = 'en', used?: Set<string>) {
+  const inner = loadLocale(locale);
+  return {
+    locale: inner.locale,
+    t: (key: string, vars?: Vars) => {
+      used?.add(key);
+      return inner.t(key, vars);
+    },
+  };
+}
+
+function build(entries: readonly JournalEntry[], locale: Locale = 'en', used?: Set<string>): ReportDocument {
+  return buildReport(entries, { links: LINKS, translator: translator(locale, used), timeZone: ZONE, night: 'night-1' });
+}
+
+function section(doc: ReportDocument, id: string) {
+  const found = doc.sections.find((s) => s.id === id);
+  if (found === undefined) throw new Error(`no section ${id}`);
+  return found;
+}
+
+/** An in-memory entry; facts and the builder never check the chain. */
+function entry(seq: number, event: string, data: JsonObject = {}): JournalEntry {
+  const t = new Date(Date.parse(T0) + seq * 60_000).toISOString();
+  return { t, seq, actor: 'test', event, data, prev: '', hash: String(seq).padStart(64, '0') };
+}
+
+function numbersOf(text: string): string[] {
+  return (text.match(/\d+(?:[.:,]\d+)*/g) ?? []).sort();
+}
+
+function markdownNumbers(md: string): string[] {
+  return numbersOf(md.replaceAll(/\]\([^)]*\)/g, ']').replaceAll('\\', ''));
+}
+
+function htmlNumbers(html: string): string[] {
+  const body = html.slice(html.indexOf('<body>')).replaceAll(/<[^>]*>/g, ' ');
+  const text = body.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+  return numbersOf(text);
+}
+
+describe('buildReport', () => {
+  it('builds the sections in order from the journal', () => {
+    const { w } = fullNight();
+    const t = loadLocale('en');
+    const doc = build(w.journal.entries());
+    expect(doc.sections.map((s) => s.id)).toEqual(SECTION_IDS);
+    expect(doc.title).toBe(t.t('report.title', { night: 'night-1' }));
+    expect(doc.lead).toBe(
+      t.t('report.lead.finished', { start: '2026-12-21 22:00', end: '2026-12-22 04:30', zone: ZONE, hours: '6.5', reason: t.t('report.stopReason.deadline') }),
+    );
+    expect(section(doc, 'summary').paragraphs).toEqual([NARRATIVE, t.t('report.summary.note')]);
+    expect(section(doc, 'at-a-glance').list!.map((d) => d.value)).toEqual([
+      '2',
+      t.t('report.values.of', { n: 1, total: 2 }),
+      '1',
+      '2',
+      '1',
+      t.t('report.values.of', { n: 2, total: 2 }),
+      '1',
+      t.t('report.values.change', { before: 40, after: 38 }),
+      t.t('report.values.usd', { amount: '1.84' }),
+      '6.5',
+    ]);
+  });
+
+  it('fills the tables with links where they belong', () => {
+    const { w } = fullNight();
+    const t = loadLocale('en');
+    const doc = build(w.journal.entries());
+    const [a, b] = section(doc, 'merged').table!.rows;
+    expect(a).toEqual([
+      { text: 'AZ-A' },
+      { text: t.t('report.values.line', { file: 'src/a.ts', line: 12 }) },
+      { text: '#11', href: `${PULL}11` },
+      { text: t.t('report.values.analysis', { gate: 'OK' }), href: 'https://sonar.example/dashboard?id=crew%20target&pullRequest=11' },
+      { text: MERGE_A.slice(0, 12), href: `https://github.com/crew-owner/target/commit/${MERGE_A}` },
+      { text: t.t('report.values.yes') },
+      { text: '22:40' },
+    ]);
+    expect(b![5]).toEqual({ text: t.t('report.values.notConfirmed') });
+    const needs = section(doc, 'needs-you').table!.rows;
+    expect(needs.map((row) => row[4])).toEqual([{ text: '#12', href: `${PULL}12` }, { text: '#14' }]);
+    expect(needs.map((row) => row[2]!.text)).toEqual([t.t('report.steps.record'), t.t('report.steps.verify')]);
+    const drills = section(doc, 'drills');
+    expect(drills.table!.rows.map((row) => row.map((c) => c.text))).toEqual([
+      ['22:20', t.t('report.values.step', { step: 3, of: 6, name: t.t('report.steps.fix') }), '1'],
+      ['22:50', t.t('report.values.betweenTasks'), '0'],
+    ]);
+    expect(drills.paragraphs).toContain(t.t('report.text.restarts', { n: 1 }));
+    expect(section(doc, 'issues').paragraphs).toEqual([t.t('report.text.issuesMeasured', { branch: 'main', before: 40, after: 38, time: '04:35' })]);
+    expect(section(doc, 'cost').paragraphs).toEqual([
+      t.t('report.text.cost', { amount: '1.84', runs: 7 }),
+      t.t('report.text.costUnknown', { n: 1 }),
+    ]);
+    expect(section(doc, 'proof').paragraphs[1]).toBe(t.t('report.rootHash', { hash: w.journal.head() }));
+  });
+
+  it('refuses a tampered narrative on the journalled input', () => {
+    const dir = dirs.make();
+    const w = writeNight(dir);
+    withNarrative(w, 'The crew merged 99 fixes.');
+    const t = loadLocale('en');
+    const summary = section(build(w.journal.entries()), 'summary').paragraphs;
+    expect(summary[0]).toBe(t.t('report.summary.missing', { problem: 'the text holds numbers that are not in the facts: 99' }));
+    expect(summary[1]).toBe(t.t('report.summary.note'));
+    withNarrative(w, NARRATIVE, { merged: 2 });
+    expect(section(build(w.journal.entries()), 'summary').paragraphs[0]).toMatch(/6\.5/);
+    expect(section(build(w.journal.entries()), 'summary').paragraphs[0]).not.toBe(NARRATIVE);
+  });
+
+  it('leaves out a narrative written for another locale', () => {
+    const { w } = fullNight();
+    expect(section(build(w.journal.entries(), 'ms'), 'summary').paragraphs[0]).toBe(loadLocale('ms').t('report.summary.none'));
+  });
+
+  it('renders an unfinished and an empty journal', () => {
+    const t = loadLocale('en');
+    const unfinished = build(writeNight(dirs.make(), { finish: false }).journal.entries());
+    expect(unfinished.lead).toBe(t.t('report.lead.unfinished', { start: '2026-12-21 22:00', end: '2026-12-22 00:30', zone: ZONE, hours: '2.5' }));
+    const empty = build([]);
+    expect(empty.lead).toBe(t.t('report.lead.notStarted'));
+    expect(section(empty, 'merged').table!.rows).toEqual([]);
+    expect(section(empty, 'summary').paragraphs[0]).toBe(t.t('report.summary.none'));
+    expect(toMarkdown(empty)).toContain(t.t('report.empty.merged'));
+    expect(toHtml(empty, 'en')).toContain(t.t('report.empty.drills'));
+  });
+
+  it('uses every report text key in some rendering', () => {
+    const used = new Set<string>();
+    for (const locale of ['en', 'ms'] as Locale[]) {
+      build(fullNight().w.journal.entries(), locale, used);
+      build(writeNight(dirs.make(), { finish: false }).journal.entries(), locale, used);
+      build([], locale, used);
+      const w = writeNight(dirs.make());
+      withNarrative(w, 'Merged 99.');
+      build(w.journal.entries(), locale, used);
+    }
+    for (const reason of ['stopped', 'budget', 'max-tasks', 'queue-empty', 'deadline', 'something else']) {
+      build([entry(0, 'night.started', { startedAt: T0 }), entry(60, 'night.finished', { reason })], 'en', used);
+    }
+    const odd: JournalEntry[] = [entry(0, 'night.started'), entry(1, 'drill.pulled', { n: 1 })];
+    for (const [i, step] of ['brief', 'pin', 'merge'].entries()) {
+      odd.push(entry(2 + i, 'task.finished', { task: `T${i}`, label: `K${i}`, outcome: 'needs-you', reason: 'r', step }));
+    }
+    build(odd, 'en', used);
+    const all = localeKeys(loadLocale('en').messages).filter((key) => key.startsWith('report.'));
+    expect([...used].sort()).toEqual(all);
+  });
+});
+
+describe('renderers', () => {
+  it('hold the same numbers in Markdown and HTML', () => {
+    const { w } = fullNight();
+    const doc = build(w.journal.entries());
+    const md = toMarkdown(doc);
+    const html = toHtml(doc, 'en');
+    expect(markdownNumbers(md).length).toBeGreaterThan(40);
+    expect(htmlNumbers(html)).toEqual(markdownNumbers(md));
+  });
+
+  it('keep hostile journal text harmless', () => {
+    const w = openNight(dirs.make());
+    const j = w.journal;
+    const evil = 'a | b `c` [x](javascript:alert(1)) <script>alert(2)</script> *_\\\n| new row';
+    j.append('night', 'night.started', { startedAt: T0 });
+    j.append('night', 'task.started', { task: 'H', label: 'AZ-H', issue: { ...A, key: 'AZ-H', file: '<script>x</script>.ts' } });
+    const result = { pullRequest: 5, url: 'javascript:alert(1)', mergeSha: 'f'.repeat(40), gate: '<img src=x onerror=alert(1)>' };
+    j.append('gatekeeper', 'step.finished', { task: 'H', step: 'merge', status: 'done', result });
+    j.append('night', 'task.finished', { task: 'H', label: 'AZ-H', outcome: 'needs-you', reason: evil, step: 'record' });
+    const doc = buildReport(j.entries(), { links: { ...LINKS, repo: 'x' }, translator: translator(), timeZone: ZONE, night: '<b>n</b>' });
+    const html = toHtml(doc, 'en');
+    expect(html).not.toMatch(/<script|<img|<b>|javascript:alert\(1\)"|href="javascript/i);
+    expect(html).toContain('&lt;script&gt;');
+    const md = toMarkdown(doc);
+    expect(md).not.toMatch(/(?<!\\)\]\(javascript:/);
+    expect(md).not.toMatch(/(?<!\\)<script/);
+    const tables: string[][] = [[]];
+    for (const line of md.split('\n')) {
+      if (line.startsWith('|')) tables.at(-1)!.push(line);
+      else if (tables.at(-1)!.length > 0) tables.push([]);
+    }
+    const filled = tables.filter((rows) => rows.length > 0);
+    expect(filled).toHaveLength(2);
+    for (const rows of filled) {
+      const pipes = rows.map((line) => line.match(/(?<!\\)\|/g)?.length);
+      expect(new Set(pipes).size).toBe(1);
+    }
+    expect(md.split('\n').some((line) => line.startsWith('| new row'))).toBe(false);
+  });
+
+  it('writes a semantic, self-contained page', () => {
+    const { w } = fullNight();
+    const html = toHtml(build(w.journal.entries()), 'en');
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html.match(/<h2[ >]/g)).toHaveLength(SECTION_IDS.length);
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('<th scope="col">');
+    expect(html).toContain('<table aria-labelledby="h-merged">');
+    expect(html).toContain('<dl>');
+    expect(html).toContain('data-label="');
+    expect(html).not.toMatch(/<script|<link|<img|<iframe|url\(|http:\/\//i);
+    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^https:\/\//);
+  });
+
+  it('style every colour through custom properties and stack tables on narrow screens', () => {
+    expect(REPORT_STYLE).toContain('prefers-color-scheme: dark');
+    expect(REPORT_STYLE).toContain('max-width: 70ch');
+    expect(REPORT_STYLE).toContain('overflow-wrap: anywhere');
+    expect(REPORT_STYLE).toContain('content: attr(data-label)');
+    expect(REPORT_STYLE).toContain('@media (max-width: 639.98px)');
+    expect(REPORT_STYLE).toContain('system-ui');
+    expect(REPORT_STYLE).not.toMatch(/backdrop-filter|animation|transition|text-transform|uppercase/);
+    for (const line of REPORT_STYLE.split('\n')) {
+      if (/#[0-9a-f]{3,8}\b|rgb|hsl/i.test(line)) expect(line.trim()).toMatch(/^--/);
+    }
+  });
+});
+
+describe('writeReport', () => {
+  it('writes both files from a checked journal, the same bytes each time, without touching the journal', () => {
+    const { dir, w } = fullNight();
+    const journalBefore = readFileSync(join(dir, JOURNAL_FILE));
+    expect(writeReport(dir, OPTIONS)).toEqual(['MORNING-REPORT.md', 'MORNING-REPORT.html']);
+    const md = readFileSync(join(dir, 'MORNING-REPORT.md'), 'utf8');
+    const html = readFileSync(join(dir, 'MORNING-REPORT.html'), 'utf8');
+    writeReport(dir, OPTIONS);
+    expect(readFileSync(join(dir, 'MORNING-REPORT.md'), 'utf8')).toBe(md);
+    expect(readFileSync(join(dir, 'MORNING-REPORT.html'), 'utf8')).toBe(html);
+    expect(readFileSync(join(dir, JOURNAL_FILE))).toEqual(journalBefore);
+    const hash = verifyChain(join(dir, JOURNAL_FILE)).rootHash;
+    expect(hash).toBe(w.journal.head());
+    expect(md).toContain(hash);
+    expect(html).toContain(hash);
+    for (const text of [md, html]) {
+      for (const path of [dir, tmpdir(), process.cwd(), '/home/', '/Users/']) expect(text).not.toContain(path);
+    }
+  });
+
+  it('names another locale in the file names and renders it without a missing key', () => {
+    const { dir } = fullNight();
+    expect(writeReport(dir, { ...OPTIONS, locale: 'ms' })).toEqual(['MORNING-REPORT.ms.md', 'MORNING-REPORT.ms.html']);
+    const ms = loadLocale('ms');
+    expect(readFileSync(join(dir, 'MORNING-REPORT.ms.html'), 'utf8')).toContain('<html lang="ms">');
+    expect(readFileSync(join(dir, 'MORNING-REPORT.ms.md'), 'utf8')).toContain(ms.t('report.sections.proof'));
+  });
+
+  it('renders an empty journal file', () => {
+    const dir = dirs.make();
+    writeFileSync(join(dir, JOURNAL_FILE), '');
+    expect(writeReport(dir, OPTIONS)).toHaveLength(2);
+  });
+
+  it('refuses a broken chain', () => {
+    const { dir } = fullNight();
+    const file = join(dir, JOURNAL_FILE);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('deadline', 'budget'));
+    expect(() => writeReport(dir, OPTIONS)).toThrow(/broken/);
+  });
+});
