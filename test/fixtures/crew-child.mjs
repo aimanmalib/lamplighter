@@ -1,9 +1,9 @@
 // One crew process for test/resume.test.ts: runs runNight on ONE fake issue per state folder and, when asked, kills
 // itself with SIGKILL at an exact point.
-// Usage: node crew-child.mjs <compiled src folder> <point>:<step> | none <state folder>...
+// Usage: node crew-child.mjs <bundled crew file> <point>:<step> | none <state folder>...
 // A kill run gets exactly one state folder. With `none` the folders are run one after another, each with its own
 // journal, checkpoints and fake clock, and one JSON line `{ state: <folder base name>, reason }` is printed per folder.
-// Importing Omega costs seconds of CPU per process, so one process serves many folders.
+// Loading Omega is most of a process's CPU time, so one process serves many folders.
 // Points: before (effect journalled as started, not landed), landed (landed, effect.done not written),
 // finished (step.finished written, Omega's checkpoint not saved yet).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -11,9 +11,9 @@ import module from 'node:module';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [srcDir, killSpec, ...stateDirs] = process.argv.slice(2);
-if (srcDir === undefined || killSpec === undefined || stateDirs.length === 0) {
-  process.stderr.write('usage: crew-child.mjs <src> <point>:<step>|none <state folder>...\n');
+const [crewFile, killSpec, ...stateDirs] = process.argv.slice(2);
+if (crewFile === undefined || killSpec === undefined || stateDirs.length === 0) {
+  process.stderr.write('usage: crew-child.mjs <crew file> <point>:<step>|none <state folder>...\n');
   process.exit(2);
 }
 if (killSpec !== 'none' && stateDirs.length !== 1) {
@@ -21,12 +21,8 @@ if (killSpec !== 'none' && stateDirs.length !== 1) {
   process.exit(2);
 }
 const [point, killStep] = killSpec === 'none' ? [] : killSpec.split(':');
-const load = (name) => import(pathToFileURL(join(srcDir, name)).href);
 
-const { Journal } = await load('journal.js');
-const { CheckpointStore } = await load('checkpoint.js');
-const { runNight } = await load('night.js');
-const { STEPS } = await load('steps.js');
+const { Journal, CheckpointStore, runNight, STEPS } = await import(pathToFileURL(crewFile).href);
 // The parent sets NODE_COMPILE_CACHE; a process killed by SIGKILL never writes its cache, so write it now.
 module.flushCompileCache?.();
 
