@@ -1,0 +1,54 @@
+{
+  "$schema": "./lamplighter.config.schema.json",
+  "target": {
+    "repo": "aimanmalib/lamplighter-target",
+    "sonarProject": "",
+    "baseBranch": "main",
+    "install": "npm ci",
+    "test": "npm test",
+    "coverage": "npm run coverage"
+  },
+  "sonar": {
+    "host": "https://sonarcloud.io",
+    "organization": "",
+    "tokenEnv": "SONAR_TOKEN",
+    "gate": "default (do not change)"
+  },
+  "night": {
+    "minHours": 6,
+    "maxHours": 12,
+    "until": "08:00+08:00",
+    "maxTasks": 60,
+    "maxUsd": 100,
+    "maxUsdPerTask": 4
+  },
+  "rules": {
+    "allow": [],
+    "deny": []
+  },
+  "limits": {
+    "maxChangedLines": 40,
+    "maxChangedFiles": 2,
+    "testRuns": 2,
+    "pinAttempts": 2,
+    "fixAttempts": 2
+  },
+  "models": {
+    "tirion": { "provider": "anthropic", "model": "claude-opus-5-5" },
+    "planner": "anthropic:claude-opus-5-5",
+    "reporter": "anthropic:claude-opus-5-5"
+  },
+  "drills": {
+    "enabled": true,
+    "count": 3,
+    "seed": 22
+  },
+  "paths": {
+    "state": "state",
+    "secretsFile": "state/secrets.env",
+    "runs": "runs"
+  },
+  "stopFile": "state/STOP",
+  "locale": "en",
+  "timeZone": "Asia/Kuala_Lumpur"
+}
