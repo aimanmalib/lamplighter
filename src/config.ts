@@ -8,6 +8,10 @@ export interface ModelSpec {
   model: string;
 }
 
+export interface TirionModelSpec extends ModelSpec {
+  keyEnv: string;
+}
+
 export interface LamplighterConfig {
   $schema?: string;
   target: {
@@ -23,6 +27,21 @@ export interface LamplighterConfig {
     organization: string;
     tokenEnv: string;
     gate: string;
+    scanTimeoutSeconds: number;
+    poll: { intervalSeconds: number; timeoutSeconds: number };
+    mcp: { name: string; url: string; readOnly: true };
+  };
+  github: {
+    command: string;
+    branchPrefix: string;
+    timeoutSeconds: number;
+  };
+  tirion: {
+    command: string;
+    timeoutSeconds: number;
+    killGraceSeconds: number;
+    permissionMode: 'fail-on-ask';
+    retryExitCodes: number[];
   };
   night: {
     minHours: number;
@@ -44,7 +63,7 @@ export interface LamplighterConfig {
     fixAttempts: number;
   };
   models: {
-    tirion: ModelSpec;
+    tirion: TirionModelSpec;
     planner: string;
     reporter: string;
   };
@@ -105,6 +124,10 @@ function formatAjvError(e: ErrorObject): string {
   } else if (e.keyword === 'enum') {
     const allowed = (e.params as { allowedValues: unknown[] }).allowedValues;
     message = `must be one of ${allowed.map((v) => JSON.stringify(v)).join(', ')}`;
+  } else if (e.keyword === 'const') {
+    message = `must be ${JSON.stringify((e.params as { allowedValue: unknown }).allowedValue)}`;
+  } else if (e.keyword === 'not') {
+    message = 'is a reserved value';
   }
   return `${pointer || '/'}: ${message}`;
 }

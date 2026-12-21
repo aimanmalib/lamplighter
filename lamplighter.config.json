@@ -12,7 +12,22 @@
     "host": "https://sonarcloud.io",
     "organization": "aimanmalib",
     "tokenEnv": "SONAR_TOKEN",
-    "gate": "default (do not change)"
+    "gate": "default (do not change)",
+    "scanTimeoutSeconds": 600,
+    "poll": { "intervalSeconds": 3, "timeoutSeconds": 300 },
+    "mcp": { "name": "sonarqube", "url": "https://api.sonarcloud.io/mcp", "readOnly": true }
+  },
+  "github": {
+    "command": "gh",
+    "branchPrefix": "lamplighter/",
+    "timeoutSeconds": 120
+  },
+  "tirion": {
+    "command": "tirion",
+    "timeoutSeconds": 900,
+    "killGraceSeconds": 30,
+    "permissionMode": "fail-on-ask",
+    "retryExitCodes": [75]
   },
   "night": {
     "minHours": 6,
@@ -66,7 +81,7 @@
     "fixAttempts": 2
   },
   "models": {
-    "tirion": { "provider": "anthropic", "model": "claude-opus-5-5" },
+    "tirion": { "provider": "anthropic", "model": "claude-opus-5-5", "keyEnv": "ANTHROPIC_API_KEY" },
     "planner": "anthropic:claude-opus-5-5",
     "reporter": "anthropic:claude-opus-5-5"
   },
