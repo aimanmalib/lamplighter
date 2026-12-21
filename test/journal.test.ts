@@ -31,6 +31,13 @@ function writeLines(ls: string[]): void {
   writeFileSync(file, ls.map((l) => `${l}\n`).join(''));
 }
 
+/** Sets `prev` and recomputes `hash`, so the line is self-consistent; key order stays t,seq,actor,event,data,prev,hash. */
+function resign(line: string, prev: string): string {
+  const { t, seq, actor, event, data } = JSON.parse(line);
+  const rest = { t, seq, actor, event, data, prev };
+  return JSON.stringify({ ...rest, hash: lineHash(rest) });
+}
+
 function three(): Journal {
   const j = Journal.open(dir, { now: clock() });
   j.append('night', 'run.started', { night: '2026-12-22' });
@@ -130,6 +137,44 @@ describe('verifyChain', () => {
     entry[key] = value;
     writeLines([JSON.stringify(entry)]);
     expect(verifyChain(file)).toMatchObject({ ok: false, firstBadSeq: 0 });
+  });
+
+  it('rejects a self-consistent line with the wrong prev', () => {
+    three();
+    const ls = lines();
+    ls[1] = resign(ls[1]!, '1'.repeat(64));
+    expect(JSON.parse(ls[1]!).hash).toBe(lineHash(JSON.parse(ls[1]!)));
+    writeLines(ls);
+    expect(verifyChain(file)).toMatchObject({ ok: false, firstBadSeq: 1, reason: 'prev does not match the previous hash' });
+    expect(() => Journal.open(dir, { now: clock() })).toThrow(JournalError);
+    expect(() => Journal.open(dir, { now: clock() })).toThrow(/broken chain at seq 1: prev does not match the previous hash/);
+  });
+
+  it('rejects a self-consistent first line whose prev is not ZERO_HASH', () => {
+    three();
+    const ls = lines();
+    ls[0] = resign(ls[0]!, '1'.repeat(64));
+    writeLines(ls);
+    expect(verifyChain(file)).toMatchObject({ ok: false, firstBadSeq: 0, reason: 'prev does not match the previous hash' });
+  });
+
+  it('rejects a line spliced in from another run', () => {
+    three();
+    const otherDir = mkdtempSync(join(tmpdir(), 'lamplighter-journal-other-'));
+    try {
+      const other = Journal.open(otherDir, { now: clock() });
+      other.append('night', 'run.started', { night: '2026-12-23' });
+      other.append('tirion', 'task.picked', { issue: 'AX-9', files: ['src/b.ts'] });
+      const otherLines = readFileSync(join(otherDir, 'run.jsonl'), 'utf8').split('\n').filter((l) => l !== '');
+      const ls = lines();
+      expect(JSON.parse(otherLines[1]!).hash).not.toBe(JSON.parse(ls[1]!).hash);
+      expect(JSON.parse(otherLines[1]!).prev).not.toBe(JSON.parse(ls[0]!).hash);
+      ls[1] = otherLines[1]!;
+      writeLines(ls);
+      expect(verifyChain(file)).toMatchObject({ ok: false, firstBadSeq: 1, reason: 'prev does not match the previous hash' });
+    } finally {
+      rmSync(otherDir, { recursive: true, force: true });
+    }
   });
 });
 
