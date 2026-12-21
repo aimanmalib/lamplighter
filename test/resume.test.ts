@@ -84,7 +84,11 @@ function compileSources(): void {
 
 function child(kill: string, stateDirs: string[]): Promise<ChildResult> {
   return new Promise((done, fail) => {
-    const proc = spawn(process.execPath, [FIXTURE, srcDir, kill, ...stateDirs], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    const proc = spawn(process.execPath, [FIXTURE, srcDir, kill, ...stateDirs], {
+      cwd: root,
+      env: { ...process.env, NODE_COMPILE_CACHE: join(root, 'compile-cache') },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     let timedOut = false;

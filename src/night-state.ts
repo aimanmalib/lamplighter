@@ -188,7 +188,9 @@ function countEffect(tally: Map<string, EffectTally>, entry: Entry, out: Repeate
 }
 
 function countStep(finished: Set<string>, entry: Entry, out: RepeatedWork): void {
-  const id = `${String(entry.data.task)}\u0000${String(entry.data.step)}`;
+  const { task, step } = entry.data;
+  if (typeof task !== 'string' || typeof step !== 'string') return;
+  const id = `${task}\u0000${step}`;
   if (entry.event === 'step.finished') finished.add(id);
   else if (finished.has(id)) out.steps += 1;
 }

@@ -114,6 +114,39 @@ describe('runTask', () => {
     expect(repeatedWork(journal.entries(), taskId(task))).toEqual({ sideEffects: 0, steps: 0, retried: 0 });
   });
 
+  it('resumes from the saved checkpoint alone when the journal is new and empty', async () => {
+    const { dir, journal, checkpoints } = setup();
+    const failing = fakeCrew({
+      fix: async () => {
+        throw new Error('flaky');
+      },
+    });
+    const first = await runTask({ task, handlers: failing.handlers, journal, checkpoints });
+    expect(first.outcome).toBe('error');
+    expect(Object.keys(first.results)).toEqual(['brief', 'pin']);
+    expect(checkpoints.load(taskId(task))?.checkpoint.nextNodeIds).toEqual(['fix']);
+    const fresh = Journal.open(join(dir, 'journal-2'));
+    expect(fresh.entries()).toHaveLength(0);
+    const seen: unknown[] = [];
+    const crew = fakeCrew({
+      fix: async (ctx, base) => {
+        seen.push(structuredClone(ctx.results));
+        return base(ctx);
+      },
+    });
+    const again = await runTask({ task, handlers: crew.handlers, journal: fresh, checkpoints });
+    expect(again.outcome).toBe('merged');
+    expect(crew.countOf('brief')).toBe(0);
+    expect(crew.countOf('pin')).toBe(0);
+    expect(crew.countOf('fix')).toBe(1);
+    const startedSteps = events(fresh, 'step.started').map((e) => e.data.step);
+    expect(startedSteps).not.toContain('brief');
+    expect(startedSteps).not.toContain('pin');
+    expect(seen).toEqual([first.results]);
+    expect(first.results.brief).toMatchObject({ step: 'brief' });
+    expect(first.results.pin).toMatchObject({ step: 'pin', seen: ['brief'] });
+  });
+
   it('never repeats a finished step when the checkpoint is older than the journal', async () => {
     const { dir, journal } = setup();
     const real = new CheckpointStore(dir);

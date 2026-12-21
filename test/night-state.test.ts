@@ -115,4 +115,18 @@ describe('repeatedWork', () => {
     expect(repeatedWork(entries, 'A@s')).toEqual({ sideEffects: 2, steps: 1, retried: 0 });
     expect(repeatedWork(entries, 'B@s')).toEqual({ sideEffects: 0, steps: 0, retried: 0 });
   });
+
+  it('skips step entries whose task or step is not a string', () => {
+    const entries = [
+      e('step.finished', { task: { id: 'A@s' }, step: 'fix' }),
+      e('step.started', { task: { id: 'A@s' }, step: 'fix' }),
+      e('step.finished', { step: 'fix' }),
+      e('step.started', { step: 'fix' }),
+      e('step.finished', { task: 'A@s', step: ['fix'] }),
+      e('step.started', { task: 'A@s', step: ['fix'] }),
+      e('step.finished', { task: 'A@s', step: 'fix' }),
+      e('step.started', { task: 'A@s', step: 'fix' }),
+    ];
+    expect(repeatedWork(entries)).toEqual({ sideEffects: 0, steps: 1, retried: 0 });
+  });
 });

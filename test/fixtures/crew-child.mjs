@@ -7,6 +7,7 @@
 // Points: before (effect journalled as started, not landed), landed (landed, effect.done not written),
 // finished (step.finished written, Omega's checkpoint not saved yet).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import module from 'node:module';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -26,6 +27,8 @@ const { Journal } = await load('journal.js');
 const { CheckpointStore } = await load('checkpoint.js');
 const { runNight } = await load('night.js');
 const { STEPS } = await load('steps.js');
+// The parent sets NODE_COMPILE_CACHE; a process killed by SIGKILL never writes its cache, so write it now.
+module.flushCompileCache?.();
 
 function die() {
   process.kill(process.pid, 'SIGKILL');
