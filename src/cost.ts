@@ -81,6 +81,14 @@ export function costSummary(entries: readonly Entry[]): CostSummary {
   return { totalUsdMicros, runs, unaccountedRuns, byLabel };
 }
 
+/**
+ * Known spend of the task `label` in USD: finished runs with a cost only. A run interrupted by a crash is charged to the
+ * night by `budgetLeft`, never to the task, so a plug-pull during a Tirion run does not use up the task's budget.
+ */
+export function taskSpentUsd(entries: readonly Entry[], label: string): number {
+  return (tally(entries).byLabel[label] ?? 0) / 1e6;
+}
+
 /** Budget left for the night and, with `label`, for one task. Each unaccounted run costs `maxUsdPerTask`. */
 export function budgetLeft(entries: readonly Entry[], night: LamplighterConfig['night'], label?: string): BudgetLeft {
   const t = tally(entries);

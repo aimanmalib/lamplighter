@@ -21,6 +21,16 @@ export interface LamplighterConfig {
     install: string;
     test: string;
     coverage: string;
+    commandTimeoutSeconds: number;
+    /** Repository-relative path prefixes a fix may touch. */
+    sources: string[];
+    lcov: string;
+    /** Contains `{slug}`. */
+    pinFile: string;
+    /** Contains `{pinFile}`. */
+    pinTest: string;
+    /** Contains `{pinFile}`. */
+    pinCoverage: string;
   };
   sonar: {
     host: string;
@@ -36,6 +46,7 @@ export interface LamplighterConfig {
     command: string;
     branchPrefix: string;
     timeoutSeconds: number;
+    committer: { name: string; email: string };
   };
   tirion: {
     command: string;
@@ -67,6 +78,10 @@ export interface LamplighterConfig {
     testRuns: number;
     pinAttempts: number;
     fixAttempts: number;
+    maxPinLines: number;
+    maxBriefWords: number;
+    excerptLines: number;
+    feedbackLines: number;
   };
   models: {
     tirion: TirionModelSpec;
@@ -82,6 +97,8 @@ export interface LamplighterConfig {
     state: string;
     secretsFile: string;
     runs: string;
+    /** Relative to the state folder. */
+    workspace: string;
   };
   stopFile: string;
   locale: 'en' | 'ms';
