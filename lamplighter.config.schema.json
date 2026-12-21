@@ -218,7 +218,8 @@
         "maxPinLines",
         "maxBriefWords",
         "excerptLines",
-        "feedbackLines"
+        "feedbackLines",
+        "maxReceiptAgeSeconds"
       ],
       "properties": {
         "maxChangedLines": { "$ref": "#/$defs/positiveInteger", "description": "Maximum changed lines in one fix." },
@@ -229,7 +230,13 @@
         "maxPinLines": { "$ref": "#/$defs/positiveInteger", "description": "Maximum lines of one pin test file." },
         "maxBriefWords": { "$ref": "#/$defs/positiveInteger", "description": "Maximum words of the Planner's brief for one issue." },
         "excerptLines": { "$ref": "#/$defs/positiveInteger", "description": "Lines of source around the issue shown to the Fixer." },
-        "feedbackLines": { "$ref": "#/$defs/positiveInteger", "description": "Last lines of a failed command's output passed back to the Fixer." }
+        "feedbackLines": { "$ref": "#/$defs/positiveInteger", "description": "Last lines of a failed command's output passed back to the Fixer." },
+        "maxReceiptAgeSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "Maximum age in seconds of the gate receipt the Gatekeeper merges on; it is read again when older."
+        }
       }
     },
     "models": {

@@ -103,7 +103,8 @@ export class GitHub {
     return this.run('git', args, { ...baseEnv(this.env), GIT_TERMINAL_PROMPT: '0' }, what);
   }
 
-  private gh(args: string[], what: string): Promise<ExecResult> {
+  /** Runs the GitHub CLI for this repository; `what` names the call in errors. */
+  gh(args: string[], what: string): Promise<ExecResult> {
     const token = this.ghToken();
     const env: Record<string, string> = { ...baseEnv(this.env), GH_PROMPT_DISABLED: '1' };
     if (token !== undefined) env.GH_TOKEN = token;

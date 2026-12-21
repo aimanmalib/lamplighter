@@ -82,6 +82,8 @@ export interface LamplighterConfig {
     maxBriefWords: number;
     excerptLines: number;
     feedbackLines: number;
+    /** How old a gate receipt may be when the Gatekeeper merges, in seconds. */
+    maxReceiptAgeSeconds: number;
   };
   models: {
     tirion: TirionModelSpec;
