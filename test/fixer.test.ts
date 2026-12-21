@@ -303,6 +303,67 @@ describe('fix', () => {
   });
 });
 
+describe('attempt.refused', () => {
+  const results: StepResults = { brief: BRIEF };
+
+  function refusals(journal: Journal): JsonObject[] {
+    return journal.entries().filter((e) => e.event === 'attempt.refused').map((e) => ({ actor: e.actor, ...e.data }));
+  }
+
+  it('journals every refused attempt once', async () => {
+    cfg.limits.pinAttempts = 2;
+    const { fixer } = fixerWith([(dir) => put(dir, pinFile, pinText(9, 10)), () => undefined]);
+    await fixer.pin(stepContext(t.journal, t.task, 'pin', results));
+    expect(refusals(t.journal)).toEqual([
+      { actor: 'fixer', label: t.task.issue.key, step: 'pin', attempt: 1, reason: 'the pin test does not execute lines 3, 4, 5 of lib/a.js lines 3-5' },
+      { actor: 'fixer', label: t.task.issue.key, step: 'pin', attempt: 2, reason: 'Tirion changed nothing' },
+    ]);
+    const reopened = Journal.open(t.journalDir);
+    const again = fixerWith([], reopened);
+    const out = await again.fixer.pin(stepContext(reopened, t.task, 'pin', results));
+    expect(out).toMatchObject({ status: 'stop', outcome: 'needs-you' });
+    expect(again.tirion.inputs).toHaveLength(0);
+    expect(refusals(reopened)).toHaveLength(2);
+  });
+
+  it('does not journal a refusal twice when the handler runs again after a crash', async () => {
+    cfg.limits.pinAttempts = 2;
+    const first = fixerWith([
+      (dir) => put(dir, pinFile, pinText(9, 10)),
+      () => {
+        throw new Error('plug pulled');
+      },
+    ]);
+    await expect(first.fixer.pin(stepContext(t.journal, t.task, 'pin', results))).rejects.toThrow('plug pulled');
+    expect(refusals(t.journal)).toHaveLength(1);
+    const reopened = Journal.open(t.journalDir);
+    const again = fixerWith([(dir) => put(dir, pinFile, pinText(3, 5))], reopened);
+    const out = await again.fixer.pin(stepContext(reopened, t.task, 'pin', results));
+    expect(out).toMatchObject({ status: 'done', data: { attempts: 2 } });
+    expect(again.tirion.inputs).toHaveLength(1);
+    expect(refusals(reopened)).toEqual([
+      { actor: 'fixer', label: t.task.issue.key, step: 'pin', attempt: 1, reason: 'the pin test does not execute lines 3, 4, 5 of lib/a.js lines 3-5' },
+    ]);
+  });
+
+  it('journals a refused fix attempt with its step', async () => {
+    passingRun(t);
+    put(t.dir, pinFile, pinText(3, 5));
+    const pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
+    cfg.limits.fixAttempts = 1;
+    const { fixer } = fixerWith([(dir) => put(dir, 'lib/a.js', SOURCE.replace('i++) {', 'i++) { // NOSONAR'))]);
+    await fixer.fix(stepContext(t.journal, t.task, 'fix', { ...results, pin: { commit: pin, file: pinFile, sessionId: 's', attempts: 1 } }));
+    expect(refusals(t.journal)).toMatchObject([{ step: 'fix', attempt: 1, reason: expect.stringContaining('NOSONAR') }]);
+  });
+
+  it('journals nothing when the budget is used up', async () => {
+    t.journal.append('planner', 'planner.finished', { label: t.task.issue.key, costUsdMicros: cfg.night.maxUsdPerTask * 1e6 });
+    const { fixer } = fixerWith([(dir) => put(dir, pinFile, pinText(3, 5))]);
+    await fixer.pin(stepContext(t.journal, t.task, 'pin', results));
+    expect(refusals(t.journal)).toEqual([]);
+  });
+});
+
 describe('feedbackText', () => {
   it('adds only the last lines of the output', () => {
     expect(feedbackText({ reason: 'it failed' }, 2)).toBe('it failed');
