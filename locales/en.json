@@ -1,0 +1,25 @@
+{
+  "report": {
+    "title": "Morning report — {night}",
+    "sections": {
+      "merged": "Merged",
+      "reverted": "Reverted",
+      "skipped": "Skipped",
+      "needsYou": "Needs you",
+      "drills": "Crash drills",
+      "issues": "Issues",
+      "cost": "Cost",
+      "hours": "Hours"
+    },
+    "rootHash": "Journal root hash: {hash}",
+    "drill": {
+      "line": "Drill {n}: plug pulled at {time}, resumed from step {step} of 6, {repeated} repeated"
+    }
+  },
+  "config": {
+    "error": {
+      "title": "The configuration is invalid:",
+      "notReady": "The configuration is not ready for a night run. Fill in:"
+    }
+  }
+}

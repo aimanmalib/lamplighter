@@ -20,3 +20,4 @@ node_modules/
 *.log
 !runs/**/*.log
 .DS_Store
+/.scannerwork/

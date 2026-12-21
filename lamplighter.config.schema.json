@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aimanmalib/lamplighter/lamplighter.config.schema.json",
+  "title": "Lamplighter configuration",
+  "description": "Values the Lamplighter night run reads at start-up. Everything that may change lives here, not in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target", "sonar", "night", "rules", "limits", "models", "drills", "paths", "stopFile", "locale", "timeZone"],
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/~])(?![A-Za-z]:)(?!(?:.*[/\\\\])?\\.\\.(?:[/\\\\]|$)).+$"
+    },
+    "positiveNumber": { "type": "number", "exclusiveMinimum": 0 },
+    "positiveInteger": { "type": "integer", "minimum": 1 },
+    "modelRef": { "type": "string", "pattern": "^[a-z0-9-]+:[A-Za-z0-9._-]+$" },
+    "ruleKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$" }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL of this schema, for editors. Optional and ignored at runtime."
+    },
+    "target": {
+      "type": "object",
+      "description": "The open-source repository the crew works on.",
+      "additionalProperties": false,
+      "required": ["repo", "sonarProject", "baseBranch", "install", "test", "coverage"],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "description": "GitHub repository as owner/name."
+        },
+        "sonarProject": {
+          "type": "string",
+          "description": "SonarQube project key of the target. May stay empty until the SonarQube project exists."
+        },
+        "baseBranch": { "type": "string", "minLength": 1, "description": "Branch fixes are based on and merged into." },
+        "install": { "type": "string", "minLength": 1, "description": "Shell command that installs the target's dependencies." },
+        "test": { "type": "string", "minLength": 1, "description": "Shell command that runs the target's test suite." },
+        "coverage": { "type": "string", "minLength": 1, "description": "Shell command that runs the tests with coverage." }
+      }
+    },
+    "sonar": {
+      "type": "object",
+      "description": "SonarQube server settings.",
+      "additionalProperties": false,
+      "required": ["host", "organization", "tokenEnv", "gate"],
+      "properties": {
+        "host": { "type": "string", "pattern": "^https://[^\\s/?#]+(?:[/?#]\\S*)?$", "description": "Base https:// URL of the SonarQube server." },
+        "organization": {
+          "type": "string",
+          "description": "SonarQube organization key. May stay empty until the SonarQube project exists."
+        },
+        "tokenEnv": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "Name of the environment variable that holds the SonarQube token (never the token itself)."
+        },
+        "gate": { "type": "string", "minLength": 1, "description": "Quality gate the fixes must pass; informational, the gate itself is managed on the server." }
+      }
+    },
+    "night": {
+      "type": "object",
+      "description": "Budget and time window of one night run.",
+      "additionalProperties": false,
+      "required": ["minHours", "maxHours", "until", "maxTasks", "maxUsd", "maxUsdPerTask"],
+      "properties": {
+        "minHours": { "$ref": "#/$defs/positiveNumber", "description": "Minimum hours a night run lasts (must be <= maxHours)." },
+        "maxHours": { "$ref": "#/$defs/positiveNumber", "description": "Maximum hours a night run lasts." },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}[+-]\\d{2}:\\d{2}$",
+          "description": "Local wall-clock time with UTC offset (HH:MM+HH:MM) by which the run stops."
+        },
+        "maxTasks": { "$ref": "#/$defs/positiveInteger", "description": "Maximum number of issues attempted per night." },
+        "maxUsd": { "$ref": "#/$defs/positiveNumber", "description": "Maximum model spend per night in US dollars." },
+        "maxUsdPerTask": { "$ref": "#/$defs/positiveNumber", "description": "Maximum model spend per issue in US dollars." }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "SonarQube rules the crew may or may not fix.",
+      "additionalProperties": false,
+      "required": ["allow", "deny"],
+      "properties": {
+        "allow": { "$ref": "#/$defs/ruleKeys", "description": "Rule keys (repo:key) the crew may fix. The night run needs at least one." },
+        "deny": { "$ref": "#/$defs/ruleKeys", "description": "Rule keys (repo:key) the crew must never touch." }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "description": "Size and retry limits per fix.",
+      "additionalProperties": false,
+      "required": ["maxChangedLines", "maxChangedFiles", "testRuns", "pinAttempts", "fixAttempts"],
+      "properties": {
+        "maxChangedLines": { "$ref": "#/$defs/positiveInteger", "description": "Maximum changed lines in one fix." },
+        "maxChangedFiles": { "$ref": "#/$defs/positiveInteger", "description": "Maximum changed files in one fix." },
+        "testRuns": { "$ref": "#/$defs/positiveInteger", "description": "How many times the test suite runs to rule out flakiness." },
+        "pinAttempts": { "$ref": "#/$defs/positiveInteger", "description": "Attempts at writing the pin test." },
+        "fixAttempts": { "$ref": "#/$defs/positiveInteger", "description": "Attempts at writing the fix." }
+      }
+    },
+    "models": {
+      "type": "object",
+      "description": "Models used by each role.",
+      "additionalProperties": false,
+      "required": ["tirion", "planner", "reporter"],
+      "properties": {
+        "tirion": {
+          "type": "object",
+          "description": "Provider and model the Tirion coding agent runs with.",
+          "additionalProperties": false,
+          "required": ["provider", "model"],
+          "properties": {
+            "provider": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Model provider name." },
+            "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Model identifier at the provider." }
+          }
+        },
+        "planner": { "$ref": "#/$defs/modelRef", "description": "Planner model as provider:model." },
+        "reporter": { "$ref": "#/$defs/modelRef", "description": "Morning reporter model as provider:model." }
+      }
+    },
+    "drills": {
+      "type": "object",
+      "description": "Crash drills: the run pulls its own plug to prove it resumes.",
+      "additionalProperties": false,
+      "required": ["enabled", "count", "seed"],
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Whether drills run during the night." },
+        "count": { "$ref": "#/$defs/positiveInteger", "description": "Number of drills per night." },
+        "seed": { "$ref": "#/$defs/positiveInteger", "description": "Seed for choosing drill moments reproducibly." }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "description": "Relative paths, resolved against the working directory.",
+      "additionalProperties": false,
+      "required": ["state", "secretsFile", "runs"],
+      "properties": {
+        "state": { "$ref": "#/$defs/relativePath", "description": "Folder for runtime state (overridden by LAMPLIGHTER_STATE)." },
+        "secretsFile": { "$ref": "#/$defs/relativePath", "description": "Env file with secrets such as the SonarQube token." },
+        "runs": { "$ref": "#/$defs/relativePath", "description": "Folder where run journals are written." }
+      }
+    },
+    "stopFile": { "$ref": "#/$defs/relativePath", "description": "Relative path of a file whose presence stops the night run." },
+    "locale": { "type": "string", "enum": ["en", "ms"], "description": "Language of the morning report." },
+    "timeZone": { "type": "string", "minLength": 1, "description": "IANA time zone for human-readable times." }
+  }
+}

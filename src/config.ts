@@ -1,0 +1,185 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ajvModule, { type ErrorObject } from 'ajv/dist/2020.js';
+
+export interface ModelSpec {
+  provider: string;
+  model: string;
+}
+
+export interface LamplighterConfig {
+  $schema?: string;
+  target: {
+    repo: string;
+    sonarProject: string;
+    baseBranch: string;
+    install: string;
+    test: string;
+    coverage: string;
+  };
+  sonar: {
+    host: string;
+    organization: string;
+    tokenEnv: string;
+    gate: string;
+  };
+  night: {
+    minHours: number;
+    maxHours: number;
+    until: string;
+    maxTasks: number;
+    maxUsd: number;
+    maxUsdPerTask: number;
+  };
+  rules: {
+    allow: string[];
+    deny: string[];
+  };
+  limits: {
+    maxChangedLines: number;
+    maxChangedFiles: number;
+    testRuns: number;
+    pinAttempts: number;
+    fixAttempts: number;
+  };
+  models: {
+    tirion: ModelSpec;
+    planner: string;
+    reporter: string;
+  };
+  drills: {
+    enabled: boolean;
+    count: number;
+    seed: number;
+  };
+  paths: {
+    state: string;
+    secretsFile: string;
+    runs: string;
+  };
+  stopFile: string;
+  locale: 'en' | 'ms';
+  timeZone: string;
+}
+
+/** Configuration problem. `problems` holds one `<json pointer>: <message>` string per problem. */
+export class ConfigError extends Error {
+  readonly problems: readonly string[];
+
+  constructor(title: string, problems: string[]) {
+    super([title, ...problems].join('\n'));
+    this.name = 'ConfigError';
+    this.problems = Object.freeze([...problems]);
+  }
+}
+
+export const CONFIG_FILE = 'lamplighter.config.json';
+const SCHEMA_URL = new URL('../lamplighter.config.schema.json', import.meta.url);
+
+type Validator = ((data: unknown) => boolean) & { errors?: ErrorObject[] | null };
+let cachedValidator: Validator | undefined;
+
+function validator(): Validator {
+  if (!cachedValidator) {
+    const schema = JSON.parse(readFileSync(fileURLToPath(SCHEMA_URL), 'utf8')) as object;
+    // ajv ships CommonJS; under NodeNext the default import is the module namespace.
+    const Ajv2020 = ajvModule.default;
+    const ajv = new Ajv2020({ allErrors: true });
+    cachedValidator = ajv.compile(schema) as Validator;
+  }
+  return cachedValidator;
+}
+
+function formatAjvError(e: ErrorObject): string {
+  let pointer = e.instancePath;
+  let message = e.message ?? 'is invalid';
+  if (e.keyword === 'additionalProperties') {
+    const extra = String((e.params as { additionalProperty: string }).additionalProperty);
+    pointer = `${pointer}/${extra.replace(/~/g, '~0').replace(/\//g, '~1')}`;
+    message = 'unknown property';
+  } else if (e.keyword === 'required') {
+    const missing = String((e.params as { missingProperty: string }).missingProperty);
+    pointer = `${pointer}/${missing}`;
+    message = 'is required';
+  } else if (e.keyword === 'enum') {
+    const allowed = (e.params as { allowedValues: unknown[] }).allowedValues;
+    message = `must be one of ${allowed.map((v) => JSON.stringify(v)).join(', ')}`;
+  }
+  return `${pointer || '/'}: ${message}`;
+}
+
+function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns every problem with a parsed config value; empty when it is valid. */
+export function validateConfig(value: unknown): string[] {
+  const validate = validator();
+  if (!validate(value)) {
+    const seen = new Set<string>();
+    for (const e of validate.errors ?? []) seen.add(formatAjvError(e));
+    return [...seen];
+  }
+  const cfg = value as LamplighterConfig;
+  const problems: string[] = [];
+  if (cfg.night.minHours > cfg.night.maxHours) {
+    problems.push(`/night/minHours: must be <= /night/maxHours (${cfg.night.minHours} > ${cfg.night.maxHours})`);
+  }
+  if (!isValidTimeZone(cfg.timeZone)) {
+    problems.push(`/timeZone: unknown time zone ${JSON.stringify(cfg.timeZone)}`);
+  }
+  return problems;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as object)) deepFreeze(child);
+  }
+  return value;
+}
+
+/**
+ * Loads and validates the configuration. The file is `file`, else env `LAMPLIGHTER_CONFIG`,
+ * else `lamplighter.config.json` in the current working directory.
+ */
+export function loadConfig(file?: string): LamplighterConfig {
+  const path = resolve(process.cwd(), file ?? process.env.LAMPLIGHTER_CONFIG ?? CONFIG_FILE);
+  const title = `Invalid configuration in ${file ?? process.env.LAMPLIGHTER_CONFIG ?? CONFIG_FILE}:`;
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (err) {
+    throw new ConfigError(title, [`/: cannot read file (${(err as NodeJS.ErrnoException).code ?? 'error'})`]);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    throw new ConfigError(title, [`/: invalid JSON (${(err as Error).message})`]);
+  }
+  const problems = validateConfig(parsed);
+  if (problems.length > 0) throw new ConfigError(title, problems);
+  return deepFreeze(parsed as LamplighterConfig);
+}
+
+/** Throws a ConfigError naming every field the night run needs that is still empty. */
+export function assertReadyForNight(cfg: LamplighterConfig): void {
+  const problems: string[] = [];
+  if (cfg.target.sonarProject.trim() === '') problems.push('/target/sonarProject: must not be empty');
+  if (cfg.sonar.organization.trim() === '') problems.push('/sonar/organization: must not be empty');
+  if (cfg.rules.allow.length === 0) problems.push('/rules/allow: must list at least one rule');
+  if (problems.length > 0) throw new ConfigError('Configuration is not ready for a night run:', problems);
+}
+
+/** Absolute state folder: env `LAMPLIGHTER_STATE` if set, else `cfg.paths.state`, against the cwd. */
+export function stateRoot(cfg: LamplighterConfig): string {
+  const fromEnv = process.env.LAMPLIGHTER_STATE;
+  return resolve(process.cwd(), fromEnv !== undefined && fromEnv !== '' ? fromEnv : cfg.paths.state);
+}

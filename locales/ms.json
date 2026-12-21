@@ -1,0 +1,25 @@
+{
+  "report": {
+    "title": "Laporan pagi — {night}",
+    "sections": {
+      "merged": "Sudah digabungkan",
+      "reverted": "Dibatalkan semula",
+      "skipped": "Tidak diusik",
+      "needsYou": "Perlukan tindakan anda",
+      "drills": "Latihan gangguan",
+      "issues": "Isu",
+      "cost": "Kos",
+      "hours": "Masa bekerja"
+    },
+    "rootHash": "Cincang akar jurnal: {hash}",
+    "drill": {
+      "line": "Latihan {n}: bekalan diputuskan pada {time}, kerja bersambung dari langkah {step} daripada 6, {repeated} diulang"
+    }
+  },
+  "config": {
+    "error": {
+      "title": "Tetapan tidak sah:",
+      "notReady": "Tetapan belum lengkap untuk kerja malam. Sila isi:"
+    }
+  }
+}
