@@ -1,9 +1,9 @@
 {
   "$schema": "./lamplighter.config.schema.json",
   "target": {
-    "repo": "aimanmalib/lamplighter-target",
-    "sonarProject": "",
-    "baseBranch": "main",
+    "repo": "aimanmalib/lamplighter-markdown-it",
+    "sonarProject": "aimanmalib_lamplighter-markdown-it",
+    "baseBranch": "master",
     "install": "npm ci",
     "test": "npm test",
     "coverage": "npm run coverage"
@@ -23,8 +23,40 @@
     "maxUsdPerTask": 4
   },
   "rules": {
-    "allow": [],
-    "deny": []
+    "allow": [
+      "typescript:S1481",
+      "typescript:S1128",
+      "typescript:S1854",
+      "typescript:S3504",
+      "typescript:S4138",
+      "typescript:S1066",
+      "typescript:S6582",
+      "typescript:S6353",
+      "typescript:S7765",
+      "typescript:S7741",
+      "typescript:S7780",
+      "typescript:S7781",
+      "typescript:S6594",
+      "typescript:S7755",
+      "typescript:S6557",
+      "typescript:S7778",
+      "typescript:S7718",
+      "typescript:S1871"
+    ],
+    "deny": [
+      "typescript:S7758",
+      "typescript:S3776",
+      "typescript:S7757",
+      "typescript:S1444",
+      "typescript:S7786",
+      "typescript:S3358",
+      "typescript:S1135",
+      "typescript:S6661",
+      "typescript:S7773",
+      "typescript:S7723",
+      "javascript:S2699",
+      "javascript:S2187"
+    ]
   },
   "limits": {
     "maxChangedLines": 40,
