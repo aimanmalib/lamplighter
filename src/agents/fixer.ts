@@ -7,7 +7,7 @@ import type { Journal, JsonObject } from '../journal.js';
 import { SHA40 } from '../json.js';
 import { coversRange, normalizeLcovPath, parseLcov, type Lcov, type LineRange } from '../lcov.js';
 import type { SonarIssue } from '../sonar.js';
-import type { StepContext, StepHandler, StepOutcome, Task } from '../steps.js';
+import { safeMessage, type StepContext, type StepHandler, type StepOutcome, type Task } from '../steps.js';
 import type { TirionResult, TirionRunInput } from '../tirion.js';
 import type { Workspace } from '../workspace.js';
 
@@ -24,7 +24,7 @@ export interface CheckOptions {
 export interface FixerOptions extends CheckOptions {
   workspace: CheckWorkspace & Pick<Workspace, 'snapshot' | 'resolve' | 'message'>;
   tirion: { run(input: TirionRunInput): Promise<TirionResult> };
-  journal: Pick<Journal, 'entries'>;
+  journal: Pick<Journal, 'entries' | 'append'>;
 }
 
 /** What one effect `tirion-<n>` records. */
@@ -227,6 +227,15 @@ function attempt(opts: FixerOptions, ctx: StepContext, plan: StepPlan, n: number
   });
 }
 
+/** Journals why attempt `n` was thrown away, once per label, step and attempt, also when the handler runs again. */
+function journalRefusal(journal: FixerOptions['journal'], ctx: StepContext, plan: StepPlan, n: number, reason: string): void {
+  const label = ctx.task.issue.key;
+  const seen = journal
+    .entries()
+    .some((e) => e.event === 'attempt.refused' && e.data.label === label && e.data.step === plan.kind && e.data.attempt === n);
+  if (!seen) journal.append('fixer', 'attempt.refused', { label, step: plan.kind, attempt: n, reason: safeMessage(reason) });
+}
+
 async function runAttempts(opts: FixerOptions, ctx: StepContext, plan: StepPlan): Promise<Attempts> {
   let feedback: string | undefined;
   let last = 'no attempt was made';
@@ -235,11 +244,13 @@ async function runAttempts(opts: FixerOptions, ctx: StepContext, plan: StepPlan)
     if (result.commit === null) {
       last = result.reason ?? NOTHING_CHANGED;
       if (last === BUDGET_USED) break;
+      journalRefusal(opts.journal, ctx, plan, n, last);
       feedback = last;
       continue;
     }
     const problem = await plan.check(result.commit);
     if (problem === undefined) return { ok: true, commit: result.commit, sessionId: result.sessionId, attempts: n };
+    journalRefusal(opts.journal, ctx, plan, n, problem.reason);
     last = problem.reason;
     feedback = feedbackText(problem, opts.config.limits.feedbackLines);
   }

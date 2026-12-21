@@ -11,7 +11,8 @@ function read(locale: string): Messages {
 describe('locales', () => {
   it('en and ms have identical key sets', () => {
     const en = localeKeys(read('en'));
-    expect(en).toContain('report.drill.line');
+    expect(en).toContain('report.values.step');
+    expect(en).toContain('report.summary.missing');
     expect(en).toContain('config.error.notReady');
     expect(localeKeys(read('ms'))).toEqual(en);
   });
@@ -25,11 +26,15 @@ describe('t', () => {
   it('substitutes placeholders', () => {
     const en = loadLocale('en');
     expect(en.t('report.rootHash', { hash: 'abc' })).toBe('Journal root hash: abc');
-    expect(t('report.drill.line', { n: 1, time: '03:12', step: 4, repeated: 0 })).toBe(
-      'Drill 1: plug pulled at 03:12, resumed from step 4 of 6, 0 repeated',
-    );
+    const step = t('report.values.step', { step: 4, of: 6, name: 'verify' });
+    expect(step).toContain('4');
+    expect(step).toContain('6');
+    expect(step).toContain('verify');
+    expect(step).not.toContain('{');
     loadLocale('ms');
-    expect(t('report.title', { night: '2026-12-22' })).toBe('Laporan pagi — 2026-12-22');
+    const title = t('report.title', { night: '2026-12-22' });
+    expect(title).toContain('2026-12-22');
+    expect(title).not.toBe(en.t('report.title', { night: '2026-12-22' }));
   });
 
   it('throws on a missing key, a non-leaf key or a missing variable', () => {

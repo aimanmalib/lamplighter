@@ -146,6 +146,12 @@ describe('loadConfig', () => {
     ['fractional maxBriefWords', (c) => (c.limits.maxBriefWords = 1.5), '/limits/maxBriefWords'],
     ['missing excerptLines', (c) => delete c.limits.excerptLines, '/limits/excerptLines: is required'],
     ['zero feedbackLines', (c) => (c.limits.feedbackLines = 0), '/limits/feedbackLines'],
+    ['maxReceiptAgeSeconds 61', (c) => (c.limits.maxReceiptAgeSeconds = 61), '/limits/maxReceiptAgeSeconds'],
+    ['zero maxReceiptAgeSeconds', (c) => (c.limits.maxReceiptAgeSeconds = 0), '/limits/maxReceiptAgeSeconds'],
+    ['missing maxReceiptAgeSeconds', (c) => delete c.limits.maxReceiptAgeSeconds, '/limits/maxReceiptAgeSeconds: is required'],
+    ['zero maxNarrativeWords', (c) => (c.limits.maxNarrativeWords = 0), '/limits/maxNarrativeWords'],
+    ['fractional maxNarrativeWords', (c) => (c.limits.maxNarrativeWords = 2.5), '/limits/maxNarrativeWords'],
+    ['missing maxNarrativeWords', (c) => delete c.limits.maxNarrativeWords, '/limits/maxNarrativeWords: is required'],
     ['missing paths.workspace', (c) => delete c.paths.workspace, '/paths/workspace: is required'],
     ['absolute paths.workspace', (c) => (c.paths.workspace = '/ws'), '/paths/workspace'],
   ];
@@ -181,7 +187,7 @@ describe('loadConfig', () => {
       p.github?.properties?.committer,
       p.github?.properties?.committer?.properties?.name,
       p.github?.properties?.committer?.properties?.email,
-      ...['maxPinLines', 'maxBriefWords', 'excerptLines', 'feedbackLines'].map((k) => p.limits?.properties?.[k]),
+      ...['maxPinLines', 'maxBriefWords', 'excerptLines', 'feedbackLines', 'maxReceiptAgeSeconds', 'maxNarrativeWords'].map((k) => p.limits?.properties?.[k]),
       p.paths?.properties?.workspace,
     ];
     for (const field of fields) expect(field?.description).toMatch(/\w/);
