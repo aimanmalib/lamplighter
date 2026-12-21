@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { modelListPrice } from '@future-agi/omega-core';
 import { AgentAnswerError, askAgent, contentText, listCostUsdMicros, parseAnswer } from '../src/llm.js';
 
-const KEY = 'sk-ant-test-key-5551';
+const KEY = 'fake-key-for-tests-5551';
 const MODEL = 'anthropic:claude-opus-5-5';
 const SCHEMA = { type: 'object', properties: { decision: { type: 'string' } }, required: ['decision'] };
 
