@@ -25,7 +25,7 @@ export class Translator {
       node = typeof node === 'object' && Object.hasOwn(node, part) ? node[part] : undefined;
     }
     if (typeof node !== 'string') throw new Error(`missing message "${key}" in locale ${this.locale}`);
-    return node.replace(/\{([A-Za-z0-9_]+)\}/g, (_, name: string) => {
+    return node.replace(/\{(\w+)\}/g, (_, name: string) => {
       if (!Object.hasOwn(vars, name)) throw new Error(`missing variable "${name}" for message "${key}"`);
       return String(vars[name]);
     });
