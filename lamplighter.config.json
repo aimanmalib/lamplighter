@@ -36,7 +36,12 @@
     "until": "08:00+08:00",
     "maxTasks": 60,
     "maxUsd": 100,
-    "maxUsdPerTask": 4
+    "maxUsdPerTask": 4,
+    "stepAttempts": 2,
+    "maxConsecutiveFailures": 3,
+    "retryDelaySeconds": 60,
+    "pauseSeconds": 900,
+    "rescanSeconds": 1800
   },
   "rules": {
     "allow": [

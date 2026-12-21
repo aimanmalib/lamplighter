@@ -129,7 +129,19 @@
       "type": "object",
       "description": "Budget and time window of one night run.",
       "additionalProperties": false,
-      "required": ["minHours", "maxHours", "until", "maxTasks", "maxUsd", "maxUsdPerTask"],
+      "required": [
+        "minHours",
+        "maxHours",
+        "until",
+        "maxTasks",
+        "maxUsd",
+        "maxUsdPerTask",
+        "stepAttempts",
+        "maxConsecutiveFailures",
+        "retryDelaySeconds",
+        "pauseSeconds",
+        "rescanSeconds"
+      ],
       "properties": {
         "minHours": { "$ref": "#/$defs/positiveNumber", "description": "Minimum hours a night run lasts (must be <= maxHours)." },
         "maxHours": { "$ref": "#/$defs/positiveNumber", "description": "Maximum hours a night run lasts." },
@@ -140,7 +152,12 @@
         },
         "maxTasks": { "$ref": "#/$defs/positiveInteger", "description": "Maximum number of issues attempted per night." },
         "maxUsd": { "$ref": "#/$defs/positiveNumber", "description": "Maximum model spend per night in US dollars." },
-        "maxUsdPerTask": { "$ref": "#/$defs/positiveNumber", "description": "Maximum model spend per issue in US dollars." }
+        "maxUsdPerTask": { "$ref": "#/$defs/positiveNumber", "description": "Maximum model spend per issue in US dollars." },
+        "stepAttempts": { "$ref": "#/$defs/positiveInteger", "description": "Failures of one step after which the issue goes to Needs you." },
+        "maxConsecutiveFailures": { "$ref": "#/$defs/positiveInteger", "description": "Failed issues in a row after which the night run pauses." },
+        "retryDelaySeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds to wait before a failed step or a failed scan is tried again." },
+        "pauseSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds the night run pauses after maxConsecutiveFailures failed issues in a row." },
+        "rescanSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds between scans while the queue is empty and minHours have not passed." }
       }
     },
     "rules": {
