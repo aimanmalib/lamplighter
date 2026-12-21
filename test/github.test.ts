@@ -113,6 +113,15 @@ describe('branches and pushes', () => {
     assertNoToken(calls);
   });
 
+  it('lists only the crew branches on origin with one ls-remote', async () => {
+    const { hub, calls } = client([OWN]);
+    git(work, 'push', '--quiet', 'origin', 'HEAD:refs/heads/crew/fix-1', 'HEAD:refs/heads/crew/fix-2', 'HEAD:refs/heads/feature/x', 'HEAD:refs/heads/main');
+    git(work, 'push', '--quiet', 'origin', 'HEAD:refs/tags/crew/t');
+    expect(await hub.crewBranches()).toEqual(new Set(['crew/fix-1', 'crew/fix-2']));
+    expect(calls.map((c) => c.args)).toEqual([['ls-remote', '--heads', 'origin']]);
+    assertNoToken(calls);
+  });
+
   it('refuses the base branch, a branch without the prefix and a foreign origin', async () => {
     const { hub, calls } = client([OWN]);
     await expect(hub.ensurePushed('main')).rejects.toThrow(GitHubError);

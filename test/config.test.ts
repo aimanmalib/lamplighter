@@ -124,6 +124,30 @@ describe('loadConfig', () => {
     ['duplicate retry exit codes', (c) => (c.tirion.retryExitCodes = [75, 75]), '/tirion/retryExitCodes'],
     ['bad models.tirion.keyEnv', (c) => (c.models.tirion.keyEnv = 'ANTHROPIC-KEY'), '/models/tirion/keyEnv'],
     ['missing models.tirion.keyEnv', (c) => delete c.models.tirion.keyEnv, '/models/tirion/keyEnv: is required'],
+    ['zero commandTimeoutSeconds', (c) => (c.target.commandTimeoutSeconds = 0), '/target/commandTimeoutSeconds'],
+    ['missing commandTimeoutSeconds', (c) => delete c.target.commandTimeoutSeconds, '/target/commandTimeoutSeconds: is required'],
+    ['empty sources', (c) => (c.target.sources = []), '/target/sources'],
+    ['absolute source', (c) => (c.target.sources = ['/src/']), '/target/sources/0'],
+    ['missing sources', (c) => delete c.target.sources, '/target/sources: is required'],
+    ['absolute lcov', (c) => (c.target.lcov = '/coverage/lcov.info'), '/target/lcov'],
+    ['missing lcov', (c) => delete c.target.lcov, '/target/lcov: is required'],
+    ['pinFile without {slug}', (c) => (c.target.pinFile = 'test/pin.test.mjs'), '/target/pinFile'],
+    ['pinFile leaving the repo', (c) => (c.target.pinFile = '../pin-{slug}.mjs'), '/target/pinFile'],
+    ['missing pinFile', (c) => delete c.target.pinFile, '/target/pinFile: is required'],
+    ['pinTest without {pinFile}', (c) => (c.target.pinTest = 'node --test'), '/target/pinTest'],
+    ['missing pinTest', (c) => delete c.target.pinTest, '/target/pinTest: is required'],
+    ['pinCoverage without {pinFile}', (c) => (c.target.pinCoverage = 'c8 node --test'), '/target/pinCoverage'],
+    ['missing pinCoverage', (c) => delete c.target.pinCoverage, '/target/pinCoverage: is required'],
+    ['missing committer', (c) => delete c.github.committer, '/github/committer: is required'],
+    ['empty committer name', (c) => (c.github.committer.name = ''), '/github/committer/name'],
+    ['bad committer email', (c) => (c.github.committer.email = 'crew'), '/github/committer/email'],
+    ['missing committer email', (c) => delete c.github.committer.email, '/github/committer/email: is required'],
+    ['zero maxPinLines', (c) => (c.limits.maxPinLines = 0), '/limits/maxPinLines'],
+    ['fractional maxBriefWords', (c) => (c.limits.maxBriefWords = 1.5), '/limits/maxBriefWords'],
+    ['missing excerptLines', (c) => delete c.limits.excerptLines, '/limits/excerptLines: is required'],
+    ['zero feedbackLines', (c) => (c.limits.feedbackLines = 0), '/limits/feedbackLines'],
+    ['missing paths.workspace', (c) => delete c.paths.workspace, '/paths/workspace: is required'],
+    ['absolute paths.workspace', (c) => (c.paths.workspace = '/ws'), '/paths/workspace'],
   ];
 
   it.each(cases)('rejects %s', (_name, mutate, expected) => {
@@ -146,6 +170,21 @@ describe('loadConfig', () => {
     for (const key of ['stepAttempts', 'maxConsecutiveFailures', 'retryDelaySeconds', 'pauseSeconds', 'rescanSeconds']) {
       expect(schema.properties.night.properties[key]?.description).toMatch(/\w/);
     }
+  });
+
+  it('describes every workspace field', () => {
+    type Props = Record<string, { description?: string; properties?: Props }>;
+    const schema = JSON.parse(readFileSync('lamplighter.config.schema.json', 'utf8')) as { properties: Props };
+    const p = schema.properties;
+    const fields = [
+      ...['commandTimeoutSeconds', 'sources', 'lcov', 'pinFile', 'pinTest', 'pinCoverage'].map((k) => p.target?.properties?.[k]),
+      p.github?.properties?.committer,
+      p.github?.properties?.committer?.properties?.name,
+      p.github?.properties?.committer?.properties?.email,
+      ...['maxPinLines', 'maxBriefWords', 'excerptLines', 'feedbackLines'].map((k) => p.limits?.properties?.[k]),
+      p.paths?.properties?.workspace,
+    ];
+    for (const field of fields) expect(field?.description).toMatch(/\w/);
   });
 
   it('accepts valid relative paths and rule keys', () => {

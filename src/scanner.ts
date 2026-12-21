@@ -94,6 +94,37 @@ export async function runAnalysis(opts: AnalysisOptions, exec: Exec = runCommand
   return { taskId, project, dashboardUrl };
 }
 
+function inScope(dashboardUrl: string, scope: AnalysisScope): boolean {
+  let params: URLSearchParams;
+  try {
+    params = new URL(dashboardUrl).searchParams;
+  } catch {
+    return false;
+  }
+  const pullRequests = params.getAll('pullRequest');
+  if ('pullRequest' in scope) return pullRequests.length === 1 && pullRequests[0] === scope.pullRequest;
+  return pullRequests.length === 0;
+}
+
+/**
+ * The analysis an earlier scanner run left in `report-task.txt`, only when it names `project` and its dashboard
+ * URL belongs to `scope`; `undefined` when the file is missing, incomplete or foreign.
+ */
+export function reportedTask(cwd: string, scope: AnalysisScope, project: string): AnalysisResult | undefined {
+  let text: string;
+  try {
+    text = readFileSync(join(cwd, REPORT_TASK), 'utf8');
+  } catch {
+    return undefined;
+  }
+  const props = parseProperties(text);
+  const taskId = props.get('ceTaskId');
+  const dashboardUrl = props.get('dashboardUrl');
+  if (taskId === undefined || taskId === '' || props.get('projectKey') !== project) return undefined;
+  if (dashboardUrl === undefined || !inScope(dashboardUrl, scope)) return undefined;
+  return { taskId, project, dashboardUrl };
+}
+
 /** Absolute path of the crew's own `@sonar/scan` binary. */
 export function defaultScannerBin(): string {
   const require = createRequire(import.meta.url);

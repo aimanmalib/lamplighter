@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,7 +6,7 @@ import type { SubagentRunInput } from '@future-agi/omega-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { costSummary } from '../src/cost.js';
 import { Journal, verifyChain } from '../src/journal.js';
-import { checkMcp, mcpAddArgs, NOT_REPORTED, TirionFixer, type RunnerResult, type SubagentRunnerLike } from '../src/tirion.js';
+import { checkMcp, denyHooks, mcpAddArgs, NOT_REPORTED, REFUSAL_MESSAGE, TirionFixer, type RunnerResult, type SubagentRunnerLike } from '../src/tirion.js';
 import { fakeExec, testConfig } from './helpers.js';
 
 const MODEL_KEY = 'sk-model-key-0001';
@@ -89,7 +90,7 @@ describe('TirionFixer', () => {
     expect(run.profile).toMatchObject({ id: 'tirion-fixer', runtime: 'code-agent', command: 'tirion-test' });
     expect(run.profile.args).toEqual([
       '--prompt', BRIEF, '--cd', worktree, '--format', 'jsonl', '--timeout', '60',
-      '--prompt-permission-mode', 'fail-on-ask', '--build-provider-profile', 'prov', '--build-base-model', 'model-x',
+      '--prompt-permission-mode', 'fail-on-ask', '--hooks-config', denyHooks(), '--build-provider-profile', 'prov', '--build-base-model', 'model-x',
     ]);
     expect(run.profile.env).toEqual({
       PATH: 'p', HOME: 'h', LANG: 'C', TIRION_HOME: join(root, 'tirion-home'), TEST_MODEL_KEY: MODEL_KEY, TEST_SONAR_TOKEN: SONAR_TOKEN,
@@ -161,6 +162,42 @@ describe('TirionFixer', () => {
   it('runs through the real runner type by default', () => {
     const f = new TirionFixer({ config: testConfig(), tirionHome: 'th', secrets: { modelKey: 'k', sonarToken: 's' }, journal });
     expect(f.childEnv()).toMatchObject({ TIRION_HOME: 'th', TEST_MODEL_KEY: 'k', TEST_SONAR_TOKEN: 's' });
+  });
+});
+
+interface HookDocument {
+  hooks: { PermissionRequest: { matcher: string; hooks: { type: string; command: string }[] }[] };
+}
+
+function runHook(doc: string): unknown {
+  const parsed = JSON.parse(doc) as HookDocument;
+  const [entry] = parsed.hooks.PermissionRequest;
+  expect(entry!.matcher).toBe('*');
+  const [hook] = entry!.hooks;
+  expect(hook!.type).toBe('command');
+  return JSON.parse(execFileSync('/bin/sh', ['-c', hook!.command], { encoding: 'utf8' }));
+}
+
+describe('denyHooks', () => {
+  const denial = (message: string) => ({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message } } });
+
+  it('denies with the refusal message when run by /bin/sh', () => {
+    expect(runHook(denyHooks())).toEqual(denial(REFUSAL_MESSAGE));
+  });
+
+  it('keeps quotes, percent signs and backslashes intact', () => {
+    const message = String.raw`it's "refused" 100% \n \ done`;
+    expect(runHook(denyHooks(message))).toEqual(denial(message));
+  });
+
+  it('allows nothing', () => {
+    expect(denyHooks()).not.toMatch(/allow/i);
+  });
+
+  it('stays in fail-on-ask with the hooks in the arguments', () => {
+    const args = fixer([]).f.args(BRIEF, worktree);
+    expect(args[args.indexOf('--prompt-permission-mode') + 1]).toBe('fail-on-ask');
+    expect(args[args.indexOf('--hooks-config') + 1]).toBe(denyHooks());
   });
 });
 

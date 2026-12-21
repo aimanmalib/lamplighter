@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetLeft, costSummary } from '../src/cost.js';
+import { budgetLeft, costSummary, taskSpentUsd } from '../src/cost.js';
 import type { JournalEntry } from '../src/journal.js';
 import { testConfig } from './helpers.js';
 
@@ -37,6 +37,22 @@ describe('costSummary', () => {
     expect(costSummary(pairs).unaccountedRuns).toBe(0);
     expect(costSummary([run('tirion.started', { n: 1 }), run('tirion.finished', { n: 2 })]).unaccountedRuns).toBe(1);
     expect(costSummary([run('tirion.started', null), run('tirion.finished', undefined)]).unaccountedRuns).toBe(0);
+  });
+});
+
+describe('taskSpentUsd', () => {
+  it('sums the known cost of one task only', () => {
+    const entries = [started('A'), finished('A', 500_000), started('A', 2), finished('A', 250_000, 2), started('B'), finished('B', 1_000_000)];
+    expect(taskSpentUsd(entries, 'A')).toBeCloseTo(0.75);
+    expect(taskSpentUsd(entries, 'C')).toBe(0);
+    expect(taskSpentUsd([], 'A')).toBe(0);
+  });
+
+  it('leaves interrupted and unknown-cost runs to the night budget', () => {
+    const entries = [started('A'), finished('A', 500_000), started('A', 2), started('A', 3), finished('A', null, 3)];
+    expect(taskSpentUsd(entries, 'A')).toBeCloseTo(0.5);
+    const left = budgetLeft(entries, night, 'A');
+    expect(left.nightUsd).toBeCloseTo(10 - 0.5 - 2 * 2);
   });
 });
 
