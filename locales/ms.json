@@ -84,7 +84,7 @@
     "text": {
       "merged": "Setiap satu lulus get kualiti SonarQube pada komit yang sama dengan yang digabungkan. Untuk membatalkannya, jalankan git revert dengan komit itu.",
       "undone": "Cubaan yang dibuang oleh krew sebelum apa-apa dihantar. Cubaan seterusnya bermula semula daripada salinan bersih.",
-      "skipped": "Perancang meneliti isu ini dan memilih untuk tidak menyentuhnya.",
+      "skipped": "Planner meneliti isu ini dan memilih untuk tidak menyentuhnya.",
       "needsYou": "Krew berhenti di sini. Tiada apa digabungkan melainkan baris itu menyatakannya.",
       "drills": "Gangguan ini dirancang: masanya ditentukan sebelum malam bermula. Setiap satu ialah SIGKILL sebenar.",
       "restarts": "Mula semula yang bukan latihan: {n}.",
