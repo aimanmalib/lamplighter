@@ -1,0 +1,22 @@
+# internal working notes stay local
+/NEXT.md
+/CLAUDE.md
+/CLAUDE.local.md
+/PELAN-*.md
+/PASTE-*.md
+/dalaman/
+/.autopilot/
+
+# runtime state and secrets
+/state/
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+/dist/
+/coverage/
+*.log
+!runs/**/*.log
+.DS_Store
