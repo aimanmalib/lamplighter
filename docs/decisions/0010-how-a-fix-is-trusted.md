@@ -16,9 +16,12 @@ pull can also hit while Tirion is editing: the crew dies, Tirion may live on, an
 2. **One commit per attempt, made by the crew.** Whatever Tirion does to the index or to HEAD, the crew records the working tree as one commit on the known parent and points a ref below `refs/lamplighter/` at it. That ref is how a restarted crew knows that a Tirion run
    landed. The pin and the fix are separate commits in the pull request.
 3. **The Verifier starts again from the two commit ids.** It repeats the diff guards and the pin on the old code, then runs the pin on the new code, the full suite `limits.testRuns` times and the coverage run. Nothing is pushed before all of that passes.
-4. **Strays are stopped first.** Before a checkout, every process whose working directory is inside the workspace is killed. The workspace is then reset to the step's starting commit. This reads `/proc`, so a night run needs Linux.
+4. **Strays are stopped first.** Before a checkout, every process whose working directory is inside the workspace is killed. Tirion hides its working directory, so a hidden process of the same user is matched by the folder on its command line. The workspace is then reset to the step's starting commit. This reads `/proc`, so a night run needs Linux.
 5. **An interrupted Tirion run is charged to the night, not to the task.** Its cost is unknown, so the night's budget is charged `night.maxUsdPerTask` for it. Charging the task as well would turn every plug pull during a Tirion run into "Needs you". The
    task limit counts known cost only.
+
+6. **A command that needs approval is refused, and the run goes on.** Tirion runs in `fail-on-ask` mode, where one such request ends the whole run. A `PermissionRequest` hook, passed on the command line, answers `deny` with a short explanation. It never answers `allow`. Measured on the same prompt: the run failed without
+   the hook, and completed with it, the command still refused.
 
 ## Consequences
 
