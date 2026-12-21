@@ -36,9 +36,46 @@ function harness(route: (url: URL, calls: Call[]) => Reply) {
       sleeps.push(ms);
       clock += ms;
     },
+    requestTimeoutMs: 30_000,
     poll: { intervalSeconds: 3, timeoutSeconds: 30 },
   });
   return { client, calls, sleeps, advance: (ms: number) => (clock += ms) };
+}
+
+/** A client over a hand-written fetch, with a short request time limit and instant sleeps. */
+function timedClient(fetch: (url: URL, signal: AbortSignal) => Promise<Response>) {
+  const signals: AbortSignal[] = [];
+  const sleeps: number[] = [];
+  const client = new SonarClient({
+    host: 'https://sonar.example',
+    project: PROJECT,
+    token: TOKEN,
+    fetch: ((input: URL | string, init?: RequestInit) => {
+      signals.push(init!.signal!);
+      return fetch(new URL(String(input)), init!.signal!);
+    }) as typeof globalThis.fetch,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+    requestTimeoutMs: 20,
+    poll: { intervalSeconds: 3, timeoutSeconds: 30 },
+  });
+  return { client, signals, sleeps };
+}
+
+/** Settles only when `signal` aborts, rejecting with its reason. */
+function untilAbort(signal: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }));
+}
+
+/** A 200 response whose body never arrives; with `honour`, the body stream errors when `signal` aborts. */
+function hangingBody(signal: AbortSignal, honour: boolean): Response {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (honour) signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+    },
+  });
+  return new Response(body, { status: 200 });
 }
 
 async function caught(p: Promise<unknown>): Promise<SonarError> {
@@ -125,6 +162,44 @@ describe('retries', () => {
   });
 });
 
+describe('request time limit', () => {
+  it('aborts a request that never answers and retries it like a network error', async () => {
+    const { client, signals, sleeps } = timedClient((_url, signal) => untilAbort(signal));
+    const err = await caught(client.gate({ branch: 'm' }));
+    expect(err.message).toBe('GET api/qualitygates/project_status failed: timed out after 20 ms');
+    expect(err.status).toBeUndefined();
+    expect(signals).toHaveLength(3);
+    expect(new Set(signals).size).toBe(3);
+    expect(signals.every((s) => s.aborted)).toBe(true);
+    expect(sleeps).toEqual([1000, 2000]);
+  });
+
+  it('succeeds when a retry answers in time', async () => {
+    let n = 0;
+    const { client, signals } = timedClient((_url, signal) => {
+      n += 1;
+      return n === 1 ? untilAbort(signal) : Promise.resolve(Response.json(gateBody('OK')));
+    });
+    expect((await client.gate({ branch: 'm' })).status).toBe('OK');
+    expect(signals).toHaveLength(2);
+  });
+
+  it('turns a body read that hangs into a retried timeout, not a malformed response', async () => {
+    for (const honour of [true, false]) {
+      const { client, signals } = timedClient(async (_url, signal) => hangingBody(signal, honour));
+      const err = await caught(client.gate({ branch: 'm' }));
+      expect(err.message).toBe('GET api/qualitygates/project_status failed: timed out after 20 ms');
+      expect(signals).toHaveLength(3);
+    }
+  });
+
+  it('still reports a body that is not JSON as malformed, without a retry', async () => {
+    const { client, signals } = timedClient(async () => new Response('not json', { status: 200 }));
+    expect((await caught(client.gate({ branch: 'm' }))).message).toBe('GET api/qualitygates/project_status: malformed response');
+    expect(signals).toHaveLength(1);
+  });
+});
+
 describe('openIssues', () => {
   it('reads two pages and sorts by file, line and key', async () => {
     const first = Array.from({ length: 500 }, (_v, i) => issue(1000 - i, i % 2 ? 'src/b.ts' : 'src/a.ts', (i % 7) + 1));
@@ -158,8 +233,20 @@ describe('openIssues', () => {
     expect((await caught(big.client.openIssues({ branch: 'm' }))).message).toMatch(/more than the API can list/);
     await caught(harness(() => ({ body: { issues: [] } })).client.openIssues({ branch: 'm' }));
     await caught(harness(() => ({ body: { paging: { total: 1 }, issues: [{ key: 'x' }] } })).client.openIssues({ branch: 'm' }));
+    const none = harness(() => ({ body: { paging: { total: 0 }, issues: [] } }));
+    expect(await none.client.openIssues({ branch: 'm' })).toEqual([]);
+  });
+
+  it('throws instead of returning a part when a page comes back empty too early', async () => {
+    const first = Array.from({ length: 500 }, (_v, i) => issue(i + 1));
+    const short = harness((url) => ({
+      body: { paging: { total: 501 }, issues: url.searchParams.get('p') === '1' ? first : [] },
+    }));
+    const err = await caught(short.client.openIssues({ branch: 'm' }));
+    expect(err.message).toBe('GET api/issues/search: page 2 is empty after 500 of 501 issues');
+    expect(short.calls).toHaveLength(2);
     const empty = harness(() => ({ body: { paging: { total: 3 }, issues: [] } }));
-    expect(await empty.client.openIssues({ branch: 'm' })).toEqual([]);
+    await caught(empty.client.openIssues({ branch: 'm' }));
   });
 });
 

@@ -86,6 +86,8 @@ describe('loadConfig', () => {
     ['wrong type', (c) => (c.drills.enabled = 'yes'), '/drills/enabled'],
     ['unknown time zone', (c) => (c.timeZone = 'Mars/Olympus'), '/timeZone'],
     ['zero scanTimeoutSeconds', (c) => (c.sonar.scanTimeoutSeconds = 0), '/sonar/scanTimeoutSeconds'],
+    ['zero requestTimeoutSeconds', (c) => (c.sonar.requestTimeoutSeconds = 0), '/sonar/requestTimeoutSeconds'],
+    ['missing sonar.requestTimeoutSeconds', (c) => delete c.sonar.requestTimeoutSeconds, '/sonar/requestTimeoutSeconds: is required'],
     ['negative poll interval', (c) => (c.sonar.poll.intervalSeconds = -1), '/sonar/poll/intervalSeconds'],
     ['string poll timeout', (c) => (c.sonar.poll.timeoutSeconds = '300'), '/sonar/poll/timeoutSeconds'],
     ['missing sonar.poll', (c) => delete c.sonar.poll, '/sonar/poll: is required'],

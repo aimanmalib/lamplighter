@@ -53,7 +53,7 @@
       "type": "object",
       "description": "SonarQube server settings.",
       "additionalProperties": false,
-      "required": ["host", "organization", "tokenEnv", "gate", "scanTimeoutSeconds", "poll", "mcp"],
+      "required": ["host", "organization", "tokenEnv", "gate", "scanTimeoutSeconds", "requestTimeoutSeconds", "poll", "mcp"],
       "properties": {
         "host": { "type": "string", "pattern": "^https://[^\\s/?#]+(?:[/?#]\\S*)?$", "description": "Base https:// URL of the SonarQube server." },
         "organization": {
@@ -67,6 +67,7 @@
         },
         "gate": { "type": "string", "minLength": 1, "description": "Quality gate the fixes must pass; informational, the gate itself is managed on the server." },
         "scanTimeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds one scanner run may take before it is killed." },
+        "requestTimeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds one SonarQube Web API request may take, body included, before it is aborted and counted as a network error." },
         "poll": {
           "type": "object",
           "description": "How the crew waits for a SonarQube background task (api/ce/task).",

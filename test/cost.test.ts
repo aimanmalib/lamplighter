@@ -29,6 +29,15 @@ describe('costSummary', () => {
     expect(costSummary(entries)).toMatchObject({ totalUsdMicros: 100, runs: 1, unaccountedRuns: 2 });
     expect(costSummary([started('A'), started('A'), finished('A', 1)]).unaccountedRuns).toBe(1);
   });
+
+  it('pairs runs by attempt, whatever its JSON type', () => {
+    const run = (event: string, attempt: unknown): Entry =>
+      ({ event, data: { label: 'A', ...(attempt === undefined ? {} : { attempt }), costUsdMicros: 1 } }) as Entry;
+    const pairs = [undefined, null, 'x', true, { n: 1 }, [1, 2]].flatMap((a) => [run('tirion.started', a), run('tirion.finished', a)]);
+    expect(costSummary(pairs).unaccountedRuns).toBe(0);
+    expect(costSummary([run('tirion.started', { n: 1 }), run('tirion.finished', { n: 2 })]).unaccountedRuns).toBe(1);
+    expect(costSummary([run('tirion.started', null), run('tirion.finished', undefined)]).unaccountedRuns).toBe(0);
+  });
 });
 
 describe('budgetLeft', () => {

@@ -1,5 +1,5 @@
 import type { LamplighterConfig } from './config.js';
-import type { JournalEntry } from './journal.js';
+import { canonicalJson, type JournalEntry } from './journal.js';
 
 export interface CostSummary {
   totalUsdMicros: number;
@@ -29,36 +29,43 @@ function labelOf(entry: Entry): string {
   return typeof label === 'string' ? label : NO_LABEL;
 }
 
+function attemptOf(entry: Entry): string {
+  const attempt = entry.data.attempt;
+  if (attempt === undefined || attempt === null) return '';
+  return typeof attempt === 'object' ? canonicalJson(attempt) : String(attempt);
+}
+
 function runKey(entry: Entry): string {
-  return `${labelOf(entry)}\u0000${String(entry.data.attempt ?? '')}`;
+  return `${labelOf(entry)}\u0000${attemptOf(entry)}`;
 }
 
 function add(map: Record<string, number>, key: string, amount: number): void {
   map[key] = (map[key] ?? 0) + amount;
 }
 
+function finish(out: Tally, open: Map<string, number>, entry: Entry): void {
+  if (entry.event === 'tirion.finished') {
+    const pending = open.get(runKey(entry)) ?? 0;
+    if (pending > 0) open.set(runKey(entry), pending - 1);
+  }
+  const cost = entry.data.costUsdMicros;
+  if (typeof cost === 'number' && Number.isInteger(cost)) {
+    out.totalUsdMicros += cost;
+    out.runs += 1;
+    add(out.byLabel, labelOf(entry), cost);
+  } else if (cost === null) {
+    out.unaccountedRuns += 1;
+    add(out.unaccountedByLabel, labelOf(entry), 1);
+  }
+}
+
 function tally(entries: readonly Entry[]): Tally {
   const out: Tally = { totalUsdMicros: 0, runs: 0, unaccountedRuns: 0, byLabel: {}, unaccountedByLabel: {} };
+  /** Started tirion runs not finished yet, by run key. */
   const open = new Map<string, number>();
   for (const entry of entries) {
-    if (entry.event === 'tirion.started') {
-      open.set(runKey(entry), (open.get(runKey(entry)) ?? 0) + 1);
-      continue;
-    }
-    if (!entry.event.endsWith('.finished')) continue;
-    const cost = entry.data.costUsdMicros;
-    if (entry.event === 'tirion.finished') {
-      const pending = open.get(runKey(entry)) ?? 0;
-      if (pending > 0) open.set(runKey(entry), pending - 1);
-    }
-    if (typeof cost === 'number' && Number.isInteger(cost)) {
-      out.totalUsdMicros += cost;
-      out.runs += 1;
-      add(out.byLabel, labelOf(entry), cost);
-    } else if (cost === null) {
-      out.unaccountedRuns += 1;
-      add(out.unaccountedByLabel, labelOf(entry), 1);
-    }
+    if (entry.event === 'tirion.started') open.set(runKey(entry), (open.get(runKey(entry)) ?? 0) + 1);
+    else if (entry.event.endsWith('.finished')) finish(out, open, entry);
   }
   for (const [key, count] of open) {
     if (count === 0) continue;

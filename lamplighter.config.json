@@ -14,6 +14,7 @@
     "tokenEnv": "SONAR_TOKEN",
     "gate": "default (do not change)",
     "scanTimeoutSeconds": 600,
+    "requestTimeoutSeconds": 30,
     "poll": { "intervalSeconds": 3, "timeoutSeconds": 300 },
     "mcp": { "name": "sonarqube", "url": "https://api.sonarcloud.io/mcp", "readOnly": true }
   },

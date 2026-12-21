@@ -35,7 +35,7 @@ export interface GitHubOptions {
 }
 
 const PR_FIELDS = 'number,url,state,headRefOid,mergedAt,mergeCommit';
-const STATES: readonly string[] = ['OPEN', 'CLOSED', 'MERGED'];
+const STATES: ReadonlySet<string> = new Set(['OPEN', 'CLOSED', 'MERGED']);
 const GITHUB_URL =
   /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|ssh:\/\/git@github\.com(?::\d+)?\/|git@github\.com:)([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i;
 const SAFE_BRANCH = /^[A-Za-z0-9._/-]+$/;
@@ -56,7 +56,7 @@ export function toPullRequest(raw: unknown): PullRequest {
   const url = stringField(raw, 'url');
   const state = stringField(raw, 'state');
   const headSha = stringField(raw, 'headRefOid');
-  if (number === undefined || url === undefined || state === undefined || !STATES.includes(state)) {
+  if (number === undefined || url === undefined || state === undefined || !STATES.has(state)) {
     throw new GitHubError('gh returned a malformed pull request');
   }
   if (headSha === undefined || !SHA40.test(headSha)) throw new GitHubError(`pull request #${number} has no valid head sha`);

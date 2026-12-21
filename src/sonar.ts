@@ -79,6 +79,8 @@ export interface SonarClientOptions {
   fetch?: typeof globalThis.fetch;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
+  /** Time limit of one attempt, response body included. */
+  requestTimeoutMs: number;
   poll: { intervalSeconds: number; timeoutSeconds: number };
 }
 
@@ -87,8 +89,11 @@ type Params = Record<string, string | undefined>;
 const MAX_ATTEMPTS = 3;
 const PAGE_SIZE = 500;
 const MAX_RESULTS = 10_000;
-const GATE_STATUSES: readonly string[] = ['OK', 'ERROR', 'NONE'];
-const DONE_STATUSES: readonly string[] = ['CLOSED', 'RESOLVED'];
+const GATE_STATUSES: ReadonlySet<string> = new Set(['OK', 'ERROR', 'NONE']);
+const DONE_STATUSES: ReadonlySet<string> = new Set(['CLOSED', 'RESOLVED']);
+
+/** One attempt's outcome; a failure says whether another attempt may help. */
+type Attempt = { ok: true; body: JsonRecord } | { ok: false; error: SonarError; retry: boolean };
 
 function scopeParams(scope: Scope): Params {
   return 'branch' in scope ? { branch: scope.branch } : { pullRequest: scope.pullRequest };
@@ -106,6 +111,15 @@ function retryable(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
+/** `work`, unless `signal` aborts first; then it rejects with the abort reason. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  const aborted = new Promise<never>((_resolve, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  return Promise.race([work, aborted]);
+}
+
 export class SonarClient {
   private readonly host: string;
   private readonly project: string;
@@ -113,49 +127,65 @@ export class SonarClient {
   private readonly fetchFn: typeof globalThis.fetch;
   private readonly now: () => Date;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly requestTimeoutMs: number;
   private readonly poll: { intervalSeconds: number; timeoutSeconds: number };
 
   constructor(opts: SonarClientOptions) {
     this.host = opts.host.endsWith('/') ? opts.host : `${opts.host}/`;
     this.project = opts.project;
-    this.auth = `Basic ${Buffer.from(`${opts.token}:`, 'utf8').toString('base64')}`;
+    const credentials = Buffer.from(`${opts.token}:`, 'utf8').toString('base64');
+    this.auth = `Basic ${credentials}`;
+    this.requestTimeoutMs = opts.requestTimeoutMs;
     this.fetchFn = opts.fetch ?? globalThis.fetch;
     this.now = opts.now ?? (() => new Date());
     this.sleep = opts.sleep ?? ((ms) => delay(ms).then(() => undefined));
     this.poll = opts.poll;
   }
 
-  /** One GET with up to two retries on a network error, 429 or 5xx. Returns the parsed JSON object. */
+  /**
+   * One GET with up to two retries on a network error, a timeout, 429 or 5xx. Returns the parsed JSON
+   * object.
+   */
   private async get(path: string, params: Params): Promise<JsonRecord> {
     const url = new URL(path, this.host);
     for (const [name, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(name, value);
     const what = `GET ${path}`;
     for (let attempt = 1; ; attempt++) {
-      let response: Response;
-      try {
-        response = await this.fetchFn(url, { method: 'GET', headers: { Authorization: this.auth, Accept: 'application/json' } });
-      } catch {
-        if (attempt >= MAX_ATTEMPTS) throw new SonarError(`${what} failed: network error`);
-        await this.sleep(1000 * attempt);
-        continue;
-      }
-      if (response.ok) return this.body(response, what);
-      if (!retryable(response.status) || attempt >= MAX_ATTEMPTS) {
-        throw new SonarError(`${what} failed: HTTP ${response.status}`, response.status);
-      }
+      const result = await this.attempt(url, what);
+      if (result.ok) return result.body;
+      if (!result.retry || attempt >= MAX_ATTEMPTS) throw result.error;
       await this.sleep(1000 * attempt);
     }
   }
 
-  private async body(response: Response, what: string): Promise<JsonRecord> {
+  /** One request, body included, limited to `requestTimeoutMs`. */
+  private async attempt(url: URL, what: string): Promise<Attempt> {
+    const signal = AbortSignal.timeout(this.requestTimeoutMs);
+    const lost = (): Attempt => {
+      const limit = `${this.requestTimeoutMs} ms`;
+      const reason = signal.aborted ? `timed out after ${limit}` : 'network error';
+      return { ok: false, error: new SonarError(`${what} failed: ${reason}`), retry: true };
+    };
+    let response: Response;
+    try {
+      const headers = { Authorization: this.auth, Accept: 'application/json' };
+      response = await untilAborted(this.fetchFn(url, { method: 'GET', headers, signal }), signal);
+    } catch {
+      return lost();
+    }
+    if (!response.ok) {
+      const error = new SonarError(`${what} failed: HTTP ${response.status}`, response.status);
+      return { ok: false, error, retry: retryable(response.status) };
+    }
     let parsed: unknown;
     try {
-      parsed = await response.json();
+      parsed = await untilAborted(response.json(), signal);
     } catch {
-      throw new SonarError(`${what}: malformed response`, response.status);
+      if (signal.aborted) return lost();
+      parsed = undefined;
     }
-    if (!isRecord(parsed)) throw new SonarError(`${what}: malformed response`, response.status);
-    return parsed;
+    if (!isRecord(parsed)) return { ok: false, error: new SonarError(`${what}: malformed response`, response.status), retry: false };
+    return { ok: true, body: parsed };
   }
 
   async gate(scope: Scope): Promise<Gate> {
@@ -164,7 +194,7 @@ export class SonarClient {
     const projectStatus = recordField(body, 'projectStatus');
     const status = projectStatus === undefined ? undefined : stringField(projectStatus, 'status');
     if (status === undefined) throw new SonarError(`GET ${path}: malformed response`);
-    if (!GATE_STATUSES.includes(status)) throw new SonarError(`GET ${path}: unknown gate status ${JSON.stringify(status)}`);
+    if (!GATE_STATUSES.has(status)) throw new SonarError(`GET ${path}: unknown gate status ${JSON.stringify(status)}`);
     const conditions = projectStatus?.conditions ?? [];
     if (!Array.isArray(conditions)) throw new SonarError(`GET ${path}: malformed response`);
     const failed: Condition[] = [];
@@ -223,7 +253,8 @@ export class SonarClient {
       if (total === undefined || !Array.isArray(list)) throw new SonarError(`GET ${path}: malformed response`);
       if (total > MAX_RESULTS) throw new SonarError(`GET ${path}: ${total} issues is more than the API can list`);
       for (const raw of list) issues.push(this.issueFrom(raw, path).issue);
-      if (issues.length >= total || list.length === 0) break;
+      if (issues.length >= total) break;
+      if (list.length === 0) throw new SonarError(`GET ${path}: page ${page} is empty after ${issues.length} of ${total} issues`);
     }
     return issues.sort(compareIssues);
   }
@@ -237,7 +268,7 @@ export class SonarClient {
     for (const raw of list) {
       const found = this.issueFrom(raw, path);
       if (found.issue.key !== key) continue;
-      const open = found.resolution === undefined && !DONE_STATUSES.includes(found.status);
+      const open = found.resolution === undefined && !DONE_STATUSES.has(found.status);
       return { ...found, open };
     }
     return undefined;

@@ -80,7 +80,8 @@ export async function runAnalysis(opts: AnalysisOptions, exec: Exec = runCommand
   if (result.timedOut || result.code !== 0) {
     const tail = redact(lastLines(`${result.stdout}\n${result.stderr}`, 20), [opts.token]);
     const what = result.timedOut ? 'timed out' : `exited ${result.code ?? result.signal ?? 'unknown'}`;
-    throw new SonarError(`scanner ${what}${tail === '' ? '' : `:\n${tail}`}`);
+    const detail = tail === '' ? '' : `:\n${tail}`;
+    throw new SonarError(`scanner ${what}${detail}`);
   }
   const props = parseProperties(readReport(reportFile));
   const taskId = props.get('ceTaskId');

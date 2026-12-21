@@ -28,6 +28,7 @@ export interface LamplighterConfig {
     tokenEnv: string;
     gate: string;
     scanTimeoutSeconds: number;
+    requestTimeoutSeconds: number;
     poll: { intervalSeconds: number; timeoutSeconds: number };
     mcp: { name: string; url: string; readOnly: true };
   };
@@ -115,7 +116,7 @@ function formatAjvError(e: ErrorObject): string {
   let message = e.message ?? 'is invalid';
   if (e.keyword === 'additionalProperties') {
     const extra = String((e.params as { additionalProperty: string }).additionalProperty);
-    pointer = `${pointer}/${extra.replace(/~/g, '~0').replace(/\//g, '~1')}`;
+    pointer = `${pointer}/${extra.replaceAll('~', '~0').replaceAll('/', '~1')}`;
     message = 'unknown property';
   } else if (e.keyword === 'required') {
     const missing = String((e.params as { missingProperty: string }).missingProperty);
