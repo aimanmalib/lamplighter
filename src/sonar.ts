@@ -239,24 +239,35 @@ export class SonarClient {
     const path = 'api/issues/search';
     const issues: SonarIssue[] = [];
     for (let page = 1; ; page++) {
-      const body = await this.get(path, {
-        componentKeys: this.project,
-        resolved: 'false',
-        ps: String(PAGE_SIZE),
-        p: String(page),
-        rules: rules && rules.length > 0 ? rules.join(',') : undefined,
-        ...scopeParams(scope),
-      });
-      const paging = recordField(body, 'paging');
-      const total = paging === undefined ? undefined : integerField(paging, 'total');
-      const list = body.issues;
-      if (total === undefined || !Array.isArray(list)) throw new SonarError(`GET ${path}: malformed response`);
+      const { total, issues: list } = await this.issuePage(path, scope, page, rules);
       if (total > MAX_RESULTS) throw new SonarError(`GET ${path}: ${total} issues is more than the API can list`);
       for (const raw of list) issues.push(this.issueFrom(raw, path).issue);
       if (issues.length >= total) break;
       if (list.length === 0) throw new SonarError(`GET ${path}: page ${page} is empty after ${issues.length} of ${total} issues`);
     }
     return issues.sort(compareIssues);
+  }
+
+  /** One page of open issues, its `paging.total` checked; the issues stay raw for `issueFrom`. */
+  private async issuePage(
+    path: string,
+    scope: Scope,
+    page: number,
+    rules: readonly string[] | undefined,
+  ): Promise<{ total: number; issues: unknown[] }> {
+    const body = await this.get(path, {
+      componentKeys: this.project,
+      resolved: 'false',
+      ps: String(PAGE_SIZE),
+      p: String(page),
+      rules: rules && rules.length > 0 ? rules.join(',') : undefined,
+      ...scopeParams(scope),
+    });
+    const paging = recordField(body, 'paging');
+    const total = paging === undefined ? undefined : integerField(paging, 'total');
+    const list = body.issues;
+    if (total === undefined || !Array.isArray(list)) throw new SonarError(`GET ${path}: malformed response`);
+    return { total, issues: list };
   }
 
   /** One issue by key, open or not; `undefined` when the scope does not have it. */
