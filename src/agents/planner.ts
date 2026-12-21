@@ -41,6 +41,7 @@ export function plannerInstructions(maxBriefWords: number): string {
     "For a rule that asks for a for...of loop, choose 'skip' when the index or a changing length matters.",
     `Otherwise choose 'brief'. The brief has at most ${maxBriefWords} words and says what to change, what must stay the same,`,
     'and which inputs a test should use to reach the lines.',
+    'The brief names no command to run: the crew runs the compiler and the tests itself.',
     'The reason is one short plain sentence a person reads in the morning report.',
     'Answer with one JSON object: {"decision": "brief" | "skip", "brief": string, "reason": string}.',
   ].join('\n');

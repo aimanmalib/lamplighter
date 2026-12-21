@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LamplighterConfig } from '../src/config.js';
@@ -30,12 +30,15 @@ export const SOURCE = [
   '',
 ].join('\n');
 
-/** A fake coverage tool: runs the pin, then marks as executed the lines its `covers: a-b` comment names. */
-const COVER = `import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/**
+ * A fake coverage tool: imports the pin in its own process (a failing assertion exits 1), then marks as executed
+ * the lines its `covers: a-b` comment names.
+ */
+const COVER = `import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 const pin = process.argv[2];
-const run = spawnSync(process.execPath, [pin], { stdio: 'inherit' });
-if (run.status !== 0) process.exit(1);
+await import(pathToFileURL(resolve(pin)).href);
 const m = /covers: (\\d+)-(\\d+)/.exec(readFileSync(pin, 'utf8'));
 const s = m ? Number(m[1]) : 0;
 const e = m ? Number(m[2]) : -1;
@@ -47,12 +50,14 @@ mkdirSync('cov', { recursive: true });
 writeFileSync('cov/lcov.info', out.join('\\n'));
 `;
 
+/** The target's whole suite: a plain script, so a run is one Node process. */
 const SUITE = `import assert from 'node:assert/strict';
-import { test } from 'node:test';
 import { total, half } from '../lib/a.js';
-test('total', () => assert.equal(total([1, 2, 3]), 6));
-test('half', () => assert.equal(half(4), 2));
+assert.equal(total([1, 2, 3]), 6);
+assert.equal(half(4), 2);
 `;
+
+const LCOV = 'cov/lcov.info';
 
 /** A pin test that passes on `lib/a.js` and claims lines `from`-`to`. */
 export function pinText(from: number, to: number, extra = ''): string {
@@ -91,12 +96,12 @@ export function targetConfig(): LamplighterConfig {
   cfg.target = {
     ...cfg.target,
     install: 'true',
-    test: 'node --test',
-    coverage: 'node --test',
+    test: 'node test/a.test.mjs',
+    coverage: 'node test/a.test.mjs',
     sources: ['lib/'],
-    lcov: 'cov/lcov.info',
+    lcov: LCOV,
     pinFile: 'test/pin-{slug}.test.mjs',
-    pinTest: 'node --test {pinFile}',
+    pinTest: 'node {pinFile}',
     pinCoverage: 'node tools/cover.mjs {pinFile}',
   };
   cfg.limits = { ...cfg.limits, maxChangedLines: 10, maxChangedFiles: 2, testRuns: 2, pinAttempts: 2, fixAttempts: 2, maxPinLines: 40, feedbackLines: 5 };
@@ -140,27 +145,19 @@ function writeIn(base: string, file: string, text: string): void {
   writeFileSync(join(base, file), text);
 }
 
-/** A bare origin with a small target project, cloned into a real `Workspace`, and a real `Journal`. */
-export async function makeTarget(cfg: LamplighterConfig): Promise<Target> {
-  const root = mkdtempSync(join(tmpdir(), 'lamplighter-agents-'));
-  const home = join(root, 'home');
-  const origin = join(root, 'origin.git');
-  const seed = join(root, 'seed');
-  const dir = join(root, 'state', 'ws');
-  mkdirSync(home);
-  const git = (cwd: string, ...args: string[]): string =>
+/** The folders of one target below `root`. */
+function layout(root: string): { home: string; origin: string; dir: string } {
+  return { home: join(root, 'home'), origin: join(root, 'origin.git'), dir: join(root, 'state', 'ws') };
+}
+
+function gitIn(home: string): (cwd: string, ...args: string[]) => string {
+  return (cwd, ...args) =>
     execFileSync('git', ['-c', 'commit.gpgSign=false', ...args], { cwd, env: gitEnv(home), encoding: 'utf8' }).trim();
-  git(root, 'init', '--quiet', '--bare', '-b', 'main', origin);
-  git(root, 'init', '--quiet', '-b', 'main', seed);
-  writeIn(seed, '.gitignore', 'node_modules/\ncov/\n.scannerwork/\n');
-  writeIn(seed, 'package.json', '{ "name": "target", "type": "module", "private": true }\n');
-  writeIn(seed, 'lib/a.js', SOURCE);
-  writeIn(seed, 'test/a.test.mjs', SUITE);
-  writeIn(seed, 'tools/cover.mjs', COVER);
-  git(seed, 'add', '-A');
-  git(seed, 'commit', '--quiet', '-m', 'seed');
-  git(seed, 'push', '--quiet', origin, 'main');
-  const workspace = new Workspace({
+}
+
+function workspaceIn(root: string, cfg: LamplighterConfig): Workspace {
+  const { home, origin, dir } = layout(root);
+  return new Workspace({
     dir,
     url: origin,
     baseBranch: 'main',
@@ -172,22 +169,83 @@ export async function makeTarget(cfg: LamplighterConfig): Promise<Target> {
     env: { PATH: process.env.PATH, HOME: home, GH_TOKEN: TOKEN },
     stopStrays: async () => 0,
   });
-  await workspace.ensure();
+}
+
+/** A seeded bare origin and its first clone, built once per test file; `makeTarget` copies it. */
+export interface Seed {
+  root: string;
+  baseSha: string;
+  cleanup(): void;
+}
+
+/** A bare origin with a small target project, cloned and installed into a real `Workspace`. */
+export async function seedTarget(cfg: LamplighterConfig): Promise<Seed> {
+  const root = mkdtempSync(join(tmpdir(), 'lamplighter-seed-'));
+  const { home, origin, dir } = layout(root);
+  const seed = join(root, 'seed');
+  mkdirSync(home);
+  const git = gitIn(home);
+  git(root, 'init', '--quiet', '--bare', '-b', 'main', origin);
+  git(root, 'init', '--quiet', '-b', 'main', seed);
+  writeIn(seed, '.gitignore', 'node_modules/\ncov/\n.scannerwork/\n');
+  writeIn(seed, 'package.json', '{ "name": "target", "type": "module", "private": true }\n');
+  writeIn(seed, 'lib/a.js', SOURCE);
+  writeIn(seed, 'test/a.test.mjs', SUITE);
+  writeIn(seed, 'tools/cover.mjs', COVER);
+  git(seed, 'add', '-A');
+  git(seed, 'commit', '--quiet', '-m', 'seed');
+  git(seed, 'push', '--quiet', origin, 'main');
+  rmSync(seed, { recursive: true, force: true });
+  await workspaceIn(root, cfg).ensure();
   const baseSha = git(dir, 'rev-parse', 'HEAD');
+  return { root, baseSha, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+/**
+ * A private copy of `seed`: its own origin and clone, a real `Workspace` on the clone and a new `Journal`. The
+ * clone's `origin` URL is pointed at the copied origin by rewriting `.git/config`, without a git process.
+ */
+export async function makeTarget(cfg: LamplighterConfig, seed: Seed): Promise<Target> {
+  const root = mkdtempSync(join(tmpdir(), 'lamplighter-agents-'));
+  cpSync(seed.root, root, { recursive: true });
+  const { home, origin, dir } = layout(root);
+  const gitConfig = join(dir, '.git', 'config');
+  writeFileSync(gitConfig, readFileSync(gitConfig, 'utf8').replaceAll(layout(seed.root).origin, origin));
+  const workspace = workspaceIn(root, cfg);
+  await workspace.ensure();
+  const git = gitIn(home);
   const journalDir = join(root, 'run');
   return {
     root,
     dir,
-    baseSha,
+    baseSha: seed.baseSha,
     workspace,
     journalDir,
     journal: Journal.open(journalDir),
-    task: { issue: issue(), baseSha },
+    task: { issue: issue(), baseSha: seed.baseSha },
     git: (...args) => git(dir, ...args),
     write: (file, text) => writeIn(dir, file, text),
     read: (file) => readFileSync(join(dir, file), 'utf8'),
     cleanup: () => rmSync(root, { recursive: true, force: true }),
   };
+}
+
+/**
+ * Replaces the workspace's commands, for cases that are not about them: every command succeeds without a process
+ * and writes coverage of every line of `lib/a.js`. Returns the commands it was given.
+ */
+export function passingRun(target: Target): string[] {
+  const commands: string[] = [];
+  target.workspace.run = async (command) => {
+    commands.push(command);
+    const count = target.read('lib/a.js').split('\n').length - 1;
+    const out = ['SF:lib/a.js'];
+    for (let line = 1; line <= count; line++) out.push(`DA:${line},1`);
+    out.push('end_of_record', '');
+    target.write(LCOV, out.join('\n'));
+    return { ok: true, output: '' };
+  };
+  return commands;
 }
 
 /** A step context as `runTask` builds it, on `journal`. */

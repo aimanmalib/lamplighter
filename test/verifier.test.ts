@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifier, type VerifierOptions } from '../src/agents/verifier.js';
 import type { LamplighterConfig } from '../src/config.js';
 import type { PullRequest } from '../src/github.js';
@@ -9,8 +9,22 @@ import { Journal, type JsonObject } from '../src/journal.js';
 import type { AnalysisScope } from '../src/scanner.js';
 import type { GateReceipt, IssueState, SonarIssue } from '../src/sonar.js';
 import type { StepResults } from '../src/steps.js';
-import { FIXED_SOURCE, issue, journalText, makeTarget, pinText, stepContext, targetConfig, TOKEN, type Target } from './target-repo.js';
+import {
+  FIXED_SOURCE,
+  issue,
+  journalText,
+  makeTarget,
+  passingRun,
+  pinText,
+  seedTarget,
+  stepContext,
+  targetConfig,
+  TOKEN,
+  type Seed,
+  type Target,
+} from './target-repo.js';
 
+let seed: Seed;
 let cfg: LamplighterConfig;
 let t: Target;
 let pinFile: string;
@@ -104,9 +118,15 @@ function expectCleanJournal(): void {
   expect(text).not.toContain('analysisKey');
 }
 
+beforeAll(async () => {
+  seed = await seedTarget(targetConfig());
+});
+
+afterAll(() => seed.cleanup());
+
 beforeEach(async () => {
   cfg = targetConfig();
-  t = await makeTarget(cfg);
+  t = await makeTarget(cfg, seed);
   pinFile = pinFileFor(cfg, t.task.issue);
 });
 
@@ -174,6 +194,7 @@ describe('verify', () => {
   });
 
   it('pushes nothing when the fix commit breaks the diff rules', async () => {
+    passingRun(t);
     const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE.replace('(const item of items) {', '(const item of items) { // NOSONAR'));
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
@@ -182,6 +203,7 @@ describe('verify', () => {
   });
 
   it('throws on a receipt for another commit', async () => {
+    passingRun(t);
     const { pin, results } = await commits(pinText(3, 5), FIXED_SOURCE);
     const hub = fakeGitHub();
     const run = verifier(hub.github, fakeSonar(pin)).verify(stepContext(t.journal, t.task, 'verify', results));
@@ -189,6 +211,7 @@ describe('verify', () => {
   });
 
   it('names the failed metrics of a red gate and hands over the pull request', async () => {
+    passingRun(t);
     const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
     const sonar = fakeSonar(fix);
     const red = sonar.receipt;
@@ -203,6 +226,7 @@ describe('verify', () => {
   });
 
   it('never takes an absent issue key as proof', async () => {
+    passingRun(t);
     const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
     const other: SonarIssue = issue({ key: 'AZ-other', startLine: 4, endLine: 4 });
     const sonar = fakeSonar(fix, { openIssues: async () => [other] });
@@ -216,12 +240,14 @@ describe('verify', () => {
   });
 
   it('stops when the pull request head is not the fix commit', async () => {
+    passingRun(t);
     const { pin, fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
     const out = await verifier(fakeGitHub(pin).github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toMatchObject({ status: 'stop', outcome: 'needs-you', data: { pullRequest: 7, url: PR_URL } });
   });
 
   it('reuses an analysis that landed before a crash', async () => {
+    passingRun(t);
     const { fix, results } = await commits(pinText(3, 5), FIXED_SOURCE);
     const hub = fakeGitHub();
     const crashing = async (): Promise<never> => {
@@ -250,6 +276,10 @@ describe('record', () => {
   function recordResults(): StepResults {
     return { merge: { mergeSha: t.baseSha } };
   }
+
+  beforeEach(() => {
+    passingRun(t);
+  });
 
   it('counts a closed issue on the base branch as fixed', async () => {
     const { analyse, scopes } = analyser('TASK-B');

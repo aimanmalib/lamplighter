@@ -187,6 +187,13 @@ function commitMessage(subject: string, issueKey: string, sessionId: string | nu
   return [subject, '', `Sonar-Issue: ${issueKey}`, `Tirion-Session: ${sessionId ?? 'none'}`, ''].join('\n');
 }
 
+/** This journal holds a finished Tirion run for `label` with session `sessionId`. */
+function journalledRun(journal: FixerOptions['journal'], label: string, sessionId: string): boolean {
+  return journal
+    .entries()
+    .some((e) => e.event === 'tirion.finished' && e.data.label === label && e.data.sessionId === sessionId);
+}
+
 function attempt(opts: FixerOptions, ctx: StepContext, plan: StepPlan, n: number, prompt: string): Promise<AttemptResult> {
   const { config, workspace, tirion, journal } = opts;
   const { issue, baseSha } = ctx.task;
@@ -208,8 +215,10 @@ function attempt(opts: FixerOptions, ctx: StepContext, plan: StepPlan, n: number
       await workspace.checkout(plan.start);
       const commit = await workspace.resolve(ref);
       if (commit === undefined) return undefined;
+      // The ref may be left by an earlier night; only a run journalled tonight, before its snapshot, counts.
       const session = SESSION_TRAILER.exec(await workspace.message(commit))?.[1];
-      return { commit, sessionId: session === undefined || session === 'none' ? null : session, reason: null };
+      if (session === undefined || session === 'none' || !journalledRun(journal, issue.key, session)) return undefined;
+      return { commit, sessionId: session, reason: null };
     },
   });
 }

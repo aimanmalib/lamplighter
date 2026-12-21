@@ -1,5 +1,6 @@
 import type { LamplighterConfig } from '../config.js';
 import type { GitHub } from '../github.js';
+import { isUnder } from '../guards.js';
 import { compareCodeUnits } from '../journal.js';
 import type { SonarClient, SonarIssue } from '../sonar.js';
 
@@ -16,12 +17,6 @@ export interface Scout {
   current(key: string): Promise<SonarIssue | undefined>;
 }
 
-/** `file` lies below the repository-relative prefix `prefix`. */
-export function isUnderPrefix(file: string, prefix: string): boolean {
-  if (prefix.endsWith('/')) return file.startsWith(prefix);
-  return file === prefix || file.startsWith(`${prefix}/`);
-}
-
 export function createScout({ config, sonar, github }: ScoutOptions): Scout {
   const base = { branch: config.target.baseBranch };
   const deny = new Set(config.rules.deny);
@@ -29,7 +24,7 @@ export function createScout({ config, sonar, github }: ScoutOptions): Scout {
   for (const [index, rule] of config.rules.allow.entries()) {
     if (!deny.has(rule) && !order.has(rule)) order.set(rule, index);
   }
-  const inSources = (file: string): boolean => config.target.sources.some((prefix) => isUnderPrefix(file, prefix));
+  const inSources = (file: string): boolean => config.target.sources.some((prefix) => isUnder(file, prefix));
   const compare = (a: SonarIssue, b: SonarIssue): number => {
     const byRule = (order.get(a.rule) ?? 0) - (order.get(b.rule) ?? 0);
     if (byRule !== 0) return byRule;

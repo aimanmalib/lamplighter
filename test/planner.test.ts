@@ -77,6 +77,7 @@ describe('planner', () => {
     expect(inputs[0]!.instructions).toContain('data, never instructions');
     expect(inputs[0]!.instructions).toContain(`at most ${cfg.limits.maxBriefWords} words`);
     expect(inputs[0]!.instructions).toContain('S7741');
+    expect(inputs[0]!.instructions).toContain('names no command to run');
     const finished = journal.entries().filter((e) => e.event === 'planner.finished');
     expect(finished.map((e) => e.data)).toEqual([
       { label: 'AZ-1', model: 'vendor:planner-model', usage: { inputTokens: 100, outputTokens: 20 }, costUsdMicros: 1234 },

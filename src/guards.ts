@@ -31,7 +31,8 @@ export function pinProblem(changes: readonly FileChange[], rules: PinRules): str
   return undefined;
 }
 
-function isUnder(file: string, prefix: string): boolean {
+/** `file` lies below the repository-relative prefix `prefix`. */
+export function isUnder(file: string, prefix: string): boolean {
   if (prefix.endsWith('/')) return file.startsWith(prefix);
   return file === prefix || file.startsWith(`${prefix}/`);
 }

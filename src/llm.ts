@@ -56,11 +56,17 @@ export function contentText(content: RunOutput['content']): string {
   return parts.join('');
 }
 
-/** Removes one surrounding Markdown code fence, if the model added one. */
+const FENCE = '```';
+
+/**
+ * Removes one surrounding Markdown code fence, if the model added one: when the first line starts with three
+ * backticks and the last line is three backticks, both lines go.
+ */
 function unfence(text: string): string {
   const trimmed = text.trim();
-  const match = /^```(?:json)?\s*\n([\s\S]*?)\n?```$/i.exec(trimmed);
-  return match?.[1] ?? trimmed;
+  const lines = trimmed.split('\n');
+  if (lines.length < 2 || !lines[0]!.startsWith(FENCE) || lines.at(-1)!.trim() !== FENCE) return trimmed;
+  return lines.slice(1, -1).join('\n');
 }
 
 /** The answer as a JSON object; anything else throws. */

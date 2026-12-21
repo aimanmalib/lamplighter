@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BUDGET_USED, createFixer, feedbackText } from '../src/agents/fixer.js';
 import type { LamplighterConfig } from '../src/config.js';
 import { pinFileFor, pinSlug } from '../src/guards.js';
@@ -11,16 +11,20 @@ import {
   FIXED_SOURCE,
   journalText,
   makeTarget,
+  passingRun,
   pinText,
+  seedTarget,
   SOURCE,
   stepContext,
   targetConfig,
   tirionOk,
   TOKEN,
+  type Seed,
   type Target,
   type TirionAction,
 } from './target-repo.js';
 
+let seed: Seed;
 let cfg: LamplighterConfig;
 let t: Target;
 let pinFile: string;
@@ -37,14 +41,29 @@ function fixerWith(actions: TirionAction[], journal: Journal = t.journal) {
   return { tirion, fixer: createFixer({ config: cfg, workspace: t.workspace, tirion, journal }) };
 }
 
+/** Tirion's `tirion.finished` entry as `TirionFixer` journals it before the snapshot, then `put`. */
+function journalledPut(journal: Journal, sessionId: string, file: string, text: string): TirionAction {
+  return (dir, input) => {
+    journal.append('fixer', 'tirion.finished', { label: input.label, sessionId });
+    put(dir, file, text);
+    return tirionOk(sessionId);
+  };
+}
+
 /** A context whose effects append `effect.started` and then die, before or after `act`. */
-function crashingContext(step: 'pin' | 'fix', results: StepResults, when: 'before-act' | 'after-act', meanwhile?: () => void): StepContext {
+function crashingContext(
+  step: 'pin' | 'fix',
+  results: StepResults,
+  when: 'before-act' | 'after-act',
+  meanwhile?: () => void,
+  journal: Journal = t.journal,
+): StepContext {
   return {
     task: t.task,
     step,
     results,
     effect: async <T>(name: string, handlers: OnceHandlers<T>): Promise<T> => {
-      t.journal.append('fixer', 'effect.started', { key: effectKey(t.task.issue.key, t.baseSha, `${step}.${name}`) });
+      journal.append('fixer', 'effect.started', { key: effectKey(t.task.issue.key, t.baseSha, `${step}.${name}`) });
       if (when === 'after-act') await handlers.act();
       meanwhile?.();
       throw new Error('plug pulled');
@@ -58,9 +77,15 @@ function expectCleanJournal(): void {
   expect(text).not.toContain(TOKEN);
 }
 
+beforeAll(async () => {
+  seed = await seedTarget(targetConfig());
+});
+
+afterAll(() => seed.cleanup());
+
 beforeEach(async () => {
   cfg = targetConfig();
-  t = await makeTarget(cfg);
+  t = await makeTarget(cfg, seed);
   pinFile = pinFileFor(cfg, t.task.issue);
 });
 
@@ -82,7 +107,7 @@ describe('pin', () => {
     const input = tirion.inputs[0]!;
     expect(input).toMatchObject({ label: t.task.issue.key, worktree: t.dir, relativeWorktree: cfg.paths.workspace });
     expect(input.brief).toContain(BRIEF.brief as string);
-    expect(input.brief).toContain(`only command you may run is: node --test ${pinFile}`);
+    expect(input.brief).toContain(`only command you may run is: node ${pinFile}`);
     expect(input.brief).toContain('lib/a.js, lines 3-5');
     expectCleanJournal();
   });
@@ -122,6 +147,7 @@ describe('pin', () => {
   });
 
   it('refuses a pin step that changes a source file too', async () => {
+    passingRun(t);
     const { fixer } = fixerWith([
       (dir) => {
         put(dir, pinFile, pinText(3, 5));
@@ -141,6 +167,7 @@ describe('pin', () => {
   });
 
   it('does not run Tirion once the task budget is used up', async () => {
+    passingRun(t);
     t.journal.append('planner', 'planner.finished', { label: t.task.issue.key, costUsdMicros: cfg.night.maxUsdPerTask * 1e6 });
     const { tirion, fixer } = fixerWith([(dir) => put(dir, pinFile, pinText(3, 5))]);
     const out = await fixer.pin(stepContext(t.journal, t.task, 'pin', results));
@@ -150,7 +177,8 @@ describe('pin', () => {
   });
 
   it('reuses the commit of a run that crashed after the snapshot', async () => {
-    const first = fixerWith([(dir) => put(dir, pinFile, pinText(3, 5))]);
+    passingRun(t);
+    const first = fixerWith([journalledPut(t.journal, 'session-1', pinFile, pinText(3, 5))]);
     await expect(first.fixer.pin(crashingContext('pin', results, 'after-act'))).rejects.toThrow('plug pulled');
     const landed = t.git('rev-parse', `refs/lamplighter/${pinSlug(t.task.issue)}/${t.baseSha.slice(0, 12)}/pin-1`);
     const reopened = Journal.open(t.journalDir);
@@ -164,7 +192,31 @@ describe('pin', () => {
     expectCleanJournal();
   });
 
+  it('ignores a ref left by a run of another journal and runs Tirion again', async () => {
+    passingRun(t);
+    const earlier = fixerWith([journalledPut(t.journal, 'session-earlier', pinFile, pinText(3, 5))]);
+    await expect(earlier.fixer.pin(crashingContext('pin', results, 'after-act'))).rejects.toThrow('plug pulled');
+    const ref = `refs/lamplighter/${pinSlug(t.task.issue)}/${t.baseSha.slice(0, 12)}/pin-1`;
+    const left = t.git('rev-parse', ref);
+    const tonightDir = join(t.root, 'run-tonight');
+    const tonight = Journal.open(tonightDir);
+    const first = fixerWith([], tonight);
+    await expect(first.fixer.pin(crashingContext('pin', results, 'before-act', undefined, tonight))).rejects.toThrow('plug pulled');
+    const reopened = Journal.open(tonightDir);
+    const again = fixerWith([journalledPut(reopened, 'session-tonight', pinFile, pinText(3, 5))], reopened);
+    const out = await again.fixer.pin(stepContext(reopened, t.task, 'pin', results));
+    expect(again.tirion.inputs).toHaveLength(1);
+    expect(out).toMatchObject({ status: 'done', data: { sessionId: 'session-tonight', attempts: 1 } });
+    const commit = (out as { data: JsonObject }).data.commit as string;
+    expect(commit).not.toBe(left);
+    expect(t.git('rev-parse', ref)).toBe(commit);
+    const key = effectKey(t.task.issue.key, t.baseSha, 'pin.tirion-1');
+    const done = reopened.entries().filter((e) => e.event === 'effect.done' && e.data.key === key);
+    expect(done.map((e) => e.data.reconciled ?? false)).toEqual([false]);
+  });
+
   it('runs Tirion again from a clean tree when the crash came before the snapshot', async () => {
+    passingRun(t);
     const first = fixerWith([]);
     const halfway = (): void => {
       put(t.dir, pinFile, 'half written');
@@ -221,17 +273,19 @@ describe('fix', () => {
   });
 
   const extraLines = Array.from({ length: 12 }, (_, i) => `export const extra${i} = ${i};`).join('\n');
-  const refusals: Array<[string, TirionAction, string]> = [
-    ['edits the pin file', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, pinFileFor(cfg, t.task.issue), pinText(3, 5, '// more')); }, 'is the pin test; a fix may not change it'],
-    ['edits a test', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, 'test/a.test.mjs', '// gone\n'); }, 'test/a.test.mjs is outside the source folders'],
-    ['edits package.json', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, 'package.json', '{}\n'); }, 'package.json is outside the source folders'],
-    ['changes too many lines', (dir) => put(dir, 'lib/a.js', `${FIXED_SOURCE}${extraLines}\n`), 'lines changed; at most'],
-    ['misses the issue lines', (dir) => put(dir, 'lib/a.js', SOURCE.replace('n / 2', 'n * 0.5')), 'no changed line in lib/a.js lines 3-5'],
-    ['adds a suppression comment', (dir) => put(dir, 'lib/a.js', SOURCE.replace('i++) {', 'i++) { // NOSONAR')), 'adds a NOSONAR comment'],
-    ['breaks the test suite', (dir) => put(dir, 'lib/a.js', FIXED_SOURCE.replace('sum += item;', 'sum += item * 2;')), 'the test suite fails with the fix'],
+  /** The last column: the case is about the target's own commands, which then really run. */
+  const refusals: Array<[string, TirionAction, string, boolean]> = [
+    ['edits the pin file', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, pinFileFor(cfg, t.task.issue), pinText(3, 5, '// more')); }, 'is the pin test; a fix may not change it', false],
+    ['edits a test', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, 'test/a.test.mjs', '// gone\n'); }, 'test/a.test.mjs is outside the source folders', false],
+    ['edits package.json', (dir) => { put(dir, 'lib/a.js', FIXED_SOURCE); put(dir, 'package.json', '{}\n'); }, 'package.json is outside the source folders', false],
+    ['changes too many lines', (dir) => put(dir, 'lib/a.js', `${FIXED_SOURCE}${extraLines}\n`), 'lines changed; at most', false],
+    ['misses the issue lines', (dir) => put(dir, 'lib/a.js', SOURCE.replace('n / 2', 'n * 0.5')), 'no changed line in lib/a.js lines 3-5', false],
+    ['adds a suppression comment', (dir) => put(dir, 'lib/a.js', SOURCE.replace('i++) {', 'i++) { // NOSONAR')), 'adds a NOSONAR comment', false],
+    ['breaks the test suite', (dir) => put(dir, 'lib/a.js', FIXED_SOURCE.replace('sum += item;', 'sum += item * 2;')), 'the test suite fails with the fix', true],
   ];
 
-  it.each(refusals)('refuses a fixer that %s', async (_name, action, reason) => {
+  it.each(refusals)('refuses a fixer that %s', async (_name, action, reason, realCommands) => {
+    if (!realCommands) passingRun(t);
     cfg.limits.fixAttempts = 1;
     const { fixer } = fixerWith([action]);
     const out = await fixer.fix(stepContext(t.journal, t.task, 'fix', results));
