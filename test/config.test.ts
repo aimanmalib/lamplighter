@@ -77,6 +77,18 @@ describe('loadConfig', () => {
     ['minHours > maxHours', (c) => (c.night.minHours = 13), '/night/minHours: must be <= /night/maxHours'],
     ['zero maxUsd', (c) => (c.night.maxUsd = 0), '/night/maxUsd'],
     ['negative maxTasks', (c) => (c.night.maxTasks = -1), '/night/maxTasks'],
+    ['fractional stepAttempts', (c) => (c.night.stepAttempts = 1.5), '/night/stepAttempts'],
+    ['zero stepAttempts', (c) => (c.night.stepAttempts = 0), '/night/stepAttempts'],
+    ['missing stepAttempts', (c) => delete c.night.stepAttempts, '/night/stepAttempts: is required'],
+    ['zero maxConsecutiveFailures', (c) => (c.night.maxConsecutiveFailures = 0), '/night/maxConsecutiveFailures'],
+    ['fractional maxConsecutiveFailures', (c) => (c.night.maxConsecutiveFailures = 2.5), '/night/maxConsecutiveFailures'],
+    ['missing maxConsecutiveFailures', (c) => delete c.night.maxConsecutiveFailures, '/night/maxConsecutiveFailures: is required'],
+    ['zero retryDelaySeconds', (c) => (c.night.retryDelaySeconds = 0), '/night/retryDelaySeconds'],
+    ['missing retryDelaySeconds', (c) => delete c.night.retryDelaySeconds, '/night/retryDelaySeconds: is required'],
+    ['negative pauseSeconds', (c) => (c.night.pauseSeconds = -1), '/night/pauseSeconds'],
+    ['missing pauseSeconds', (c) => delete c.night.pauseSeconds, '/night/pauseSeconds: is required'],
+    ['string rescanSeconds', (c) => (c.night.rescanSeconds = '1800'), '/night/rescanSeconds'],
+    ['missing rescanSeconds', (c) => delete c.night.rescanSeconds, '/night/rescanSeconds: is required'],
     ['fractional limit', (c) => (c.limits.testRuns = 1.5), '/limits/testRuns'],
     ['bad target.repo', (c) => (c.target.repo = 'not a repo'), '/target/repo'],
     ['http sonar.host', (c) => (c.sonar.host = 'http://sonarcloud.io'), '/sonar/host'],
@@ -120,6 +132,20 @@ describe('loadConfig', () => {
     const err = errorOf(() => loadConfig(writeConfig(c)));
     expect(err.message).toContain(expected);
     expect(err.message).not.toMatch(/\n\s+at /);
+  });
+
+  it('accepts fractional night delays and describes every night field', () => {
+    const c = clone();
+    c.night.retryDelaySeconds = 0.5;
+    c.night.pauseSeconds = 1.5;
+    c.night.rescanSeconds = 2.5;
+    expect(validateConfig(c)).toEqual([]);
+    const schema = JSON.parse(readFileSync('lamplighter.config.schema.json', 'utf8')) as {
+      properties: { night: { properties: Record<string, { description?: string }> } };
+    };
+    for (const key of ['stepAttempts', 'maxConsecutiveFailures', 'retryDelaySeconds', 'pauseSeconds', 'rescanSeconds']) {
+      expect(schema.properties.night.properties[key]?.description).toMatch(/\w/);
+    }
   });
 
   it('accepts valid relative paths and rule keys', () => {
