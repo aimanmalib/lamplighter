@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import ts from 'typescript';
+import { build } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compareCodeUnits, findAbsolutePath, Journal, verifyChain } from '../src/journal.js';
 import { repeatedWork } from '../src/night-state.js';
@@ -19,8 +19,7 @@ const OF = STEPS.length;
 const POOL = 4;
 /** A crew process that runs longer than this is killed and fails the hook with its stderr. */
 const CHILD_LIMIT_MS = 60_000;
-// Importing @future-agi/omega-core costs about 3 s of CPU per process; with 20 processes, at most 4 at once on a
-// busy machine, the hook needs far more than the per-test limit.
+// 21 processes, at most 4 at once: on a busy machine the hook needs far more than the per-test limit.
 const HOOK_LIMIT_MS = 120_000;
 type Point = 'before' | 'landed' | 'finished';
 
@@ -62,29 +61,35 @@ const allCases: Case[] = [
 ];
 
 let root: string;
-let srcDir: string;
+/** The bundle every crew process loads. */
+let crewFile: string;
 const nights = new Map<string, Night>();
 let survivor: ChildResult;
 /** The survivor's stdout line per state folder base name. */
 const survivorOut = new Map<string, unknown>();
 
-function compileSources(): void {
-  srcDir = join(root, 'src');
-  mkdirSync(srcDir);
-  for (const file of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
-    const out = ts.transpileModule(readFileSync(join('src', file), 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2023 },
-      fileName: file,
-    });
-    writeFileSync(join(srcDir, `${basename(file, '.ts')}.js`), out.outputText);
-  }
-  symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
-  writeFileSync(join(root, 'package.json'), '{ "type": "module" }\n');
+/**
+ * Bundles the crew's sources and the parts of Omega they use into one file. The code is the same; loading it takes a
+ * fifth of the CPU that loading the whole package takes, and every crew process loads it.
+ */
+async function bundleCrew(): Promise<void> {
+  crewFile = join(root, 'crew.mjs');
+  const sources = ['journal', 'checkpoint', 'night', 'steps'];
+  await build({
+    stdin: { contents: sources.map((name) => `export * from './src/${name}.js';`).join('\n'), resolveDir: resolve('.'), loader: 'ts' },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile: crewFile,
+    // Omega's CommonJS dependencies call `require`, which an ES module does not have.
+    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+    logLevel: 'error',
+  });
 }
 
 function child(kill: string, stateDirs: string[]): Promise<ChildResult> {
   return new Promise((done, fail) => {
-    const proc = spawn(process.execPath, [FIXTURE, srcDir, kill, ...stateDirs], {
+    const proc = spawn(process.execPath, [FIXTURE, crewFile, kill, ...stateDirs], {
       cwd: root,
       env: { ...process.env, NODE_COMPILE_CACHE: join(root, 'compile-cache') },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -144,7 +149,7 @@ async function killNight(night: Night, kills: string[]): Promise<void> {
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'lamplighter-resume-'));
-  compileSources();
+  await bundleCrew();
   for (const c of allCases) {
     nights.set(c.name, { stateDir: mkdtempSync(join(root, 'state-')), finishedAtKill: [], killedPids: [], callsAtLastKill: new Map() });
   }

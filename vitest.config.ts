@@ -3,6 +3,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    // Many tests start real git and Node processes. Vitest starts one worker per core of the machine, also inside a
+    // container or a job that may use only one of them; every test then waits for its turn and runs out of time.
+    maxWorkers: 2,
+    minWorkers: 1,
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'lcov'],
