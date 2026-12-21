@@ -132,6 +132,10 @@ describe('narrativeProblem', () => {
     expect(narrativeProblem('See /home/crew/run.log now.', INPUT, 20)).toMatch(/absolute path/);
     expect(narrativeProblem('See https://example.com now.', INPUT, 20)).toMatch(/URL/);
     expect(narrativeProblem('See www.example.com now.', INPUT, 20)).toMatch(/URL/);
+    for (const url of ['https://x.example', 'ftp://x', 'WWW.x.example', 'JavaScript:alert(1)']) {
+      expect(narrativeProblem(`See ${url} now.`, INPUT, 20)).toBe('the text contains a URL');
+    }
+    expect(narrativeProblem('the gate: OK', INPUT, 20)).toBeUndefined();
     expect(narrativeProblem('A <b>bold</b> night.', INPUT, 20)).toMatch(/Markdown or HTML/);
     expect(narrativeProblem('A **bold** night.', INPUT, 20)).toMatch(/Markdown or HTML/);
     expect(narrativeProblem('# Night', INPUT, 20)).toMatch(/Markdown or HTML/);

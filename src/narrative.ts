@@ -9,7 +9,8 @@ const TOKEN_SPLIT = /[\s()[\]{}<>"'`;:!?/\\|=*\u2018\u2019\u201C\u201D\u2013\u20
 const WORD_SPLIT = /[^\p{L}]+/u;
 const PATH_SPLIT = /[\s'"`()[\]{}<>,;=]+/;
 const DIGIT = /\d/;
-const URL_LIKE = /[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\bjavascript:/i;
+const URL_WORD_STARTS = ['www.', 'javascript:'];
+const WORD_CHAR = /\w/;
 const HTML_TAG = /<\/?[a-z!][^<>]*>/i;
 const MARKDOWN_LINE = /^[ \t]{0,3}(?:#{1,6}[ \t]|[-*+][ \t]|>|\d{1,9}[.)][ \t])/m;
 const MARKDOWN_MARKS = ['**', '__', '`', '](', '~~'];
@@ -156,6 +157,22 @@ function hasAbsolutePath(text: string): boolean {
   return text.split(PATH_SPLIT).some((token) => token.length > 1 && findAbsolutePath(token) !== undefined);
 }
 
+function startsWord(text: string, at: number): boolean {
+  return at === 0 || !WORD_CHAR.test(text.charAt(at - 1));
+}
+
+/** True when `text` holds `://`, or `www.` or `javascript:` in any letter case at the start of a word. */
+function looksLikeUrl(text: string): boolean {
+  if (text.includes('://')) return true;
+  const lower = text.toLowerCase();
+  return URL_WORD_STARTS.some((start) => {
+    for (let at = lower.indexOf(start); at !== -1; at = lower.indexOf(start, at + 1)) {
+      if (startsWord(lower, at)) return true;
+    }
+    return false;
+  });
+}
+
 function hasMarkup(text: string): boolean {
   return HTML_TAG.test(text) || MARKDOWN_LINE.test(text) || MARKDOWN_MARKS.some((mark) => text.includes(mark));
 }
@@ -165,7 +182,7 @@ export function narrativeProblem(text: string, input: JsonObject, maxWords: numb
   const words = countWords(text);
   if (words === 0) return 'the text is empty';
   if (words > maxWords) return `the text has ${words} words; at most ${maxWords} are allowed`;
-  if (URL_LIKE.test(text)) return 'the text contains a URL';
+  if (looksLikeUrl(text)) return 'the text contains a URL';
   if (hasMarkup(text)) return 'the text contains Markdown or HTML';
   if (hasAbsolutePath(text)) return 'the text contains an absolute path';
   const foreign = foreignNumbers(text, input);
