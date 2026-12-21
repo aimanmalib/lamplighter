@@ -18,3 +18,12 @@ Anything a person or another tool changed by hand is listed here as `manual`, so
 Earlier attempts at brief 001 stopped before writing code, each on a permission prompt: `sess_d3b210ad9e143583` (network for
 `npm install`, then the resume replayed the same pending prompt) and `sess_d13425d2b03ba012` (same). Their results are kept as
 `build/tirion/001-*.attempt*.json`.
+
+The raw result of brief 002 is one 95 kB line, over this repository's file size limit, so it is stored in two files:
+`002-sonar-github-tirion.json`, and `002-sonar-github-tirion.session-requests.json`, which holds its
+`usage.session.provider_requests` list. Nothing was dropped. This command puts the original back together, and its SHA-256 is
+`c8352a916ff782746b654fb05c0d5441ab8df75e95fb5c6e4270155f8759f056`, the same as the file first committed in `c206b7f`:
+
+```sh
+node -e 'const r=f=>JSON.parse(fs.readFileSync("build/tirion/002-sonar-github-tirion"+f));const d=r(".json");d.usage.session.provider_requests=r(".session-requests.json");console.log(JSON.stringify(d))' | sha256sum
+```
