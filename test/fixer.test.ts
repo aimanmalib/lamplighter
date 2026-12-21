@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BUDGET_USED, createFixer, feedbackText } from '../src/agents/fixer.js';
+import { BUDGET_USED, createFixer, feedbackText, SHELL_RULE } from '../src/agents/fixer.js';
 import type { LamplighterConfig } from '../src/config.js';
 import { pinFileFor, pinSlug } from '../src/guards.js';
 import { effectKey, Journal, type JsonObject, type OnceHandlers } from '../src/journal.js';
@@ -108,6 +108,8 @@ describe('pin', () => {
     expect(input).toMatchObject({ label: t.task.issue.key, worktree: t.dir, relativeWorktree: cfg.paths.workspace });
     expect(input.brief).toContain(BRIEF.brief as string);
     expect(input.brief).toContain(`only command you may run is: node ${pinFile}`);
+    expect(input.brief).toContain(SHELL_RULE);
+    expect(SHELL_RULE).toBe('- Read and search with your file tools, not with the shell; anything else in the shell is refused.');
     expect(input.brief).toContain('lib/a.js, lines 3-5');
     expectCleanJournal();
   });
@@ -124,8 +126,8 @@ describe('pin', () => {
     const out = await fixer.pin(stepContext(t.journal, t.task, 'pin', results));
     expect(out).toMatchObject({ status: 'done', data: { attempts: 2, sessionId: 'session-2' } });
     expect(seen).toEqual([false]);
-    expect(tirion.inputs[0]!.brief).not.toContain('refused');
-    expect(tirion.inputs[1]!.brief).toContain('refused');
+    expect(tirion.inputs[0]!.brief).not.toContain('previous attempt was refused');
+    expect(tirion.inputs[1]!.brief).toContain('previous attempt was refused');
     expect(tirion.inputs[1]!.brief).toContain('the pin test does not execute lines 3, 4, 5 of lib/a.js lines 3-5');
   });
 
@@ -268,6 +270,7 @@ describe('fix', () => {
     const prompt = tirion.inputs[0]!.brief;
     expect(prompt).toContain(t.task.issue.message);
     expect(prompt).toContain('Touch no test');
+    expect(prompt).toContain(SHELL_RULE);
     expect(prompt).toContain(`at most ${cfg.limits.maxChangedFiles} files and ${cfg.limits.maxChangedLines} changed lines`);
     expectCleanJournal();
   });

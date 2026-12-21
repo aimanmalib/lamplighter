@@ -140,6 +140,8 @@ function locationOf(issue: SonarIssue): string {
   return `${issue.file}, lines ${range.start}-${range.end}`;
 }
 
+export const SHELL_RULE = '- Read and search with your file tools, not with the shell; anything else in the shell is refused.';
+
 export function pinPrompt(config: LamplighterConfig, issue: SonarIssue, brief: string, feedback?: string): string {
   const pinFile = pinFileFor(config, issue);
   const lines = [
@@ -157,6 +159,7 @@ export function pinPrompt(config: LamplighterConfig, issue: SonarIssue, brief: s
     '- Assert behaviour (values the code returns or throws), never the text of the source.',
     '- Change nothing else.',
     `- The only command you may run is: ${fillPin(config.target.pinTest, pinFile)}. Then stop.`,
+    SHELL_RULE,
   ];
   return withFeedback(lines, feedback);
 }
@@ -179,6 +182,7 @@ export function fixPrompt(config: LamplighterConfig, issue: SonarIssue, brief: s
     '- Make the smallest change that resolves the issue; behaviour stays the same.',
     `- Touch no test (${pinFile} included), add no dependency, do not reformat, add no suppression comment.`,
     `- The only command you may run is: ${fillPin(config.target.pinTest, pinFile)}. Then stop.`,
+    SHELL_RULE,
   ];
   return withFeedback(lines, feedback);
 }
