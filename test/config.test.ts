@@ -1,0 +1,169 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  assertReadyForNight,
+  ConfigError,
+  loadConfig,
+  stateRoot,
+  validateConfig,
+  type LamplighterConfig,
+} from '../src/config.js';
+
+const shipped = JSON.parse(readFileSync('lamplighter.config.json', 'utf8')) as LamplighterConfig;
+let dir: string;
+
+function clone(): Record<string, any> {
+  return structuredClone(shipped) as unknown as Record<string, any>;
+}
+
+function writeConfig(value: unknown, name = 'cfg.json'): string {
+  const file = join(dir, name);
+  writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
+  return file;
+}
+
+function errorOf(fn: () => unknown): ConfigError {
+  try {
+    fn();
+  } catch (err) {
+    expect(err).toBeInstanceOf(ConfigError);
+    return err as ConfigError;
+  }
+  throw new Error('expected a ConfigError');
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'lamplighter-config-'));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+});
+
+describe('loadConfig', () => {
+  it('loads the shipped config from the working directory and deep-freezes it', () => {
+    vi.stubEnv('LAMPLIGHTER_CONFIG', undefined);
+    const cfg = loadConfig();
+    expect(cfg).toEqual(shipped);
+    expect(Object.isFrozen(cfg)).toBe(true);
+    expect(Object.isFrozen(cfg.night)).toBe(true);
+    expect(Object.isFrozen(cfg.rules.allow)).toBe(true);
+    expect(Object.isFrozen(cfg.models.tirion)).toBe(true);
+    expect(() => {
+      (cfg.night as { maxUsd: number }).maxUsd = 1;
+    }).toThrow(TypeError);
+  });
+
+  it('accepts a config without $schema', () => {
+    const c = clone();
+    delete c.$schema;
+    expect(loadConfig(writeConfig(c)).locale).toBe('en');
+  });
+
+  const cases: Array<[string, (c: Record<string, any>) => void, string]> = [
+    ['absolute paths.state', (c) => (c.paths.state = '/var/lamplighter'), '/paths/state'],
+    ['home-relative paths.runs', (c) => (c.paths.runs = '~/runs'), '/paths/runs'],
+    ['.. in stopFile', (c) => (c.stopFile = 'state/../../STOP'), '/stopFile'],
+    ['bare .. in secretsFile', (c) => (c.paths.secretsFile = '..'), '/paths/secretsFile'],
+    ['bad night.until', (c) => (c.night.until = '8:00'), '/night/until'],
+    ['bad planner model string', (c) => (c.models.planner = 'claude-opus'), '/models/planner'],
+    ['bad reporter model string', (c) => (c.models.reporter = 'Anthropic:x y'), '/models/reporter'],
+    ['unknown key', (c) => (c.extra = 1), '/extra: unknown property'],
+    ['unknown nested key', (c) => (c.night.extra = 1), '/night/extra: unknown property'],
+    ['locale fr', (c) => (c.locale = 'fr'), '/locale: must be one of "en", "ms"'],
+    ['minHours > maxHours', (c) => (c.night.minHours = 13), '/night/minHours: must be <= /night/maxHours'],
+    ['zero maxUsd', (c) => (c.night.maxUsd = 0), '/night/maxUsd'],
+    ['negative maxTasks', (c) => (c.night.maxTasks = -1), '/night/maxTasks'],
+    ['fractional limit', (c) => (c.limits.testRuns = 1.5), '/limits/testRuns'],
+    ['bad target.repo', (c) => (c.target.repo = 'not a repo'), '/target/repo'],
+    ['http sonar.host', (c) => (c.sonar.host = 'http://sonarcloud.io'), '/sonar/host'],
+    ['bad rule key', (c) => (c.rules.allow = ['S1481']), '/rules/allow/0'],
+    ['duplicate rule keys', (c) => (c.rules.deny = ['ts:S1', 'ts:S1']), '/rules/deny'],
+    ['missing field', (c) => delete c.drills.seed, '/drills/seed: is required'],
+    ['wrong type', (c) => (c.drills.enabled = 'yes'), '/drills/enabled'],
+    ['unknown time zone', (c) => (c.timeZone = 'Mars/Olympus'), '/timeZone'],
+  ];
+
+  it.each(cases)('rejects %s', (_name, mutate, expected) => {
+    const c = clone();
+    mutate(c);
+    const err = errorOf(() => loadConfig(writeConfig(c)));
+    expect(err.message).toContain(expected);
+    expect(err.message).not.toMatch(/\n\s+at /);
+  });
+
+  it('accepts valid relative paths and rule keys', () => {
+    const c = clone();
+    c.paths.state = 'var/state';
+    c.stopFile = 'a..b/STOP';
+    c.rules.allow = ['typescript:S1481', 'javascript:S1128'];
+    expect(validateConfig(c)).toEqual([]);
+  });
+
+  it('lists every problem, one per line', () => {
+    const c = clone();
+    c.paths.state = '/abs';
+    c.locale = 'fr';
+    c.night.until = 'dawn';
+    c.bogus = true;
+    const err = errorOf(() => loadConfig(writeConfig(c)));
+    expect(err.problems.length).toBeGreaterThanOrEqual(4);
+    const lines = err.message.split('\n');
+    expect(lines.slice(1)).toEqual([...err.problems]);
+    for (const p of ['/paths/state:', '/locale:', '/night/until:', '/bogus:']) {
+      expect(err.problems.some((line) => line.startsWith(p))).toBe(true);
+    }
+  });
+
+  it('reports invalid JSON and a missing file as ConfigError', () => {
+    expect(errorOf(() => loadConfig(writeConfig('{ nope'))).problems[0]).toMatch(/^\/: invalid JSON/);
+    expect(errorOf(() => loadConfig(join(dir, 'missing.json'))).problems[0]).toMatch(/^\/: cannot read file/);
+  });
+
+  it('honours LAMPLIGHTER_CONFIG', () => {
+    const c = clone();
+    c.night.maxTasks = 7;
+    vi.stubEnv('LAMPLIGHTER_CONFIG', writeConfig(c, 'env.json'));
+    expect(loadConfig().night.maxTasks).toBe(7);
+  });
+});
+
+describe('assertReadyForNight', () => {
+  it('names every missing field', () => {
+    const c = clone();
+    c.target.sonarProject = '';
+    c.sonar.organization = '';
+    c.rules.allow = [];
+    const err = errorOf(() => assertReadyForNight(c as LamplighterConfig));
+    expect(err.problems.map((p) => p.split(':')[0])).toEqual([
+      '/target/sonarProject',
+      '/sonar/organization',
+      '/rules/allow',
+    ]);
+  });
+
+  it('passes when everything is filled in', () => {
+    const c = clone();
+    c.target.sonarProject = 'aimanmalib_lamplighter-target';
+    c.sonar.organization = 'aimanmalib';
+    c.rules.allow = ['typescript:S1481'];
+    expect(() => assertReadyForNight(c as LamplighterConfig)).not.toThrow();
+  });
+});
+
+describe('stateRoot', () => {
+  it('uses paths.state against the working directory', () => {
+    vi.stubEnv('LAMPLIGHTER_STATE', undefined);
+    expect(stateRoot(shipped)).toBe(resolve(process.cwd(), 'state'));
+  });
+
+  it('honours LAMPLIGHTER_STATE', () => {
+    vi.stubEnv('LAMPLIGHTER_STATE', dir);
+    expect(stateRoot(shipped)).toBe(dir);
+    vi.stubEnv('LAMPLIGHTER_STATE', 'elsewhere');
+    expect(stateRoot(shipped)).toBe(resolve(process.cwd(), 'elsewhere'));
+  });
+});
