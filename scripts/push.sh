@@ -55,13 +55,40 @@ fi
 if [[ ! -f sonar-project.properties ]]; then
   skip "sonar-project.properties is missing"
 fi
-if [[ ! -x node_modules/.bin/sonar ]] && ! command -v sonar >/dev/null 2>&1; then
-  skip "npx --no-install sonar is unavailable: @sonar/scan is not installed yet, a later brief adds it"
+if [[ ! -x node_modules/.bin/sonar-scanner-npm ]]; then
+  skip "npx --no-install sonar-scanner-npm is unavailable: run npm ci"
 fi
 
-branch="$(git rev-parse --abbrev-ref HEAD)"
+# The free SonarQube Cloud plan analyses only the main branch and pull requests targeting it.
+# Sets `analysis` to the scanner parameters for the current branch, or skips.
+choose_analysis() {
+  local branch main pr
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  main="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  main="${main#origin/}"
+  main="${main:-main}"
+  analysis=()
+  [[ "$branch" == "$main" ]] && return 0
+  pr="$(gh pr view --json number,baseRefName,headRefName -q '.number,.baseRefName' 2>/dev/null || true)"
+  mapfile -t pr <<<"$pr"
+  if [[ ! "${pr[0]:-}" =~ ^[0-9]+$ || -z "${pr[1]:-}" ]]; then
+    skip "no open pull request for $branch; open one, then push again"
+  fi
+  analysis=(
+    -Dsonar.pullrequest.key="${pr[0]}"
+    -Dsonar.pullrequest.branch="$branch"
+    -Dsonar.pullrequest.base="${pr[1]}"
+  )
+}
+choose_analysis
+
+# Fresh coverage/lcov.info for the pushed commit; a red suite is not analysed.
+if ! npm run coverage >&2; then
+  skip "npm run coverage failed"
+fi
+
 # The scanner reads the token from SONAR_TOKEN; it is never put on the command line.
-SONAR_TOKEN="${!token_env}" npx --no-install sonar \
+SONAR_TOKEN="${!token_env}" npx --no-install sonar-scanner-npm \
   -Dsonar.host.url="$host" \
   -Dsonar.organization="$organization" \
-  -Dsonar.branch.name="$branch"
+  "${analysis[@]}"

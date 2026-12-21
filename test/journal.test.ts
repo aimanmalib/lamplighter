@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canonicalJson,
+  compareCodeUnits,
   effectKey,
   findAbsolutePath,
   Journal,
@@ -51,6 +52,13 @@ describe('canonical JSON and hashes', () => {
   it('sorts keys recursively without whitespace', () => {
     expect(canonicalJson({ b: [{ z: 1, a: 'x' }], a: null, c: undefined })).toBe('{"a":null,"b":[{"a":"x","z":1}]}');
     expect(canonicalJson(undefined)).toBe('null');
+  });
+
+  it('sorts keys by code unit, independent of locale', () => {
+    expect(canonicalJson({ b: 1, a: 2, B: 3, 'é': 4 })).toBe('{"B":3,"a":2,"b":1,"é":4}');
+    expect(compareCodeUnits('a', 'b')).toBe(-1);
+    expect(compareCodeUnits('b', 'a')).toBe(1);
+    expect(compareCodeUnits('a', 'a')).toBe(0);
   });
 
   it('writes lines with exact keys in order and a recomputable hash', () => {

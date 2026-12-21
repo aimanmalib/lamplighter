@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compareCodeUnits } from './journal.js';
 
 export type Locale = 'en' | 'ms';
 export type Messages = { [key: string]: string | Messages };
@@ -55,5 +56,6 @@ export function localeKeys(obj: Messages, prefix = ''): string[] {
     if (v !== null && typeof v === 'object') keys.push(...localeKeys(v, full));
     else keys.push(full);
   }
-  return prefix === '' ? keys.sort() : keys;
+  // Code-unit order, so the key list is the same on every machine whatever its locale.
+  return prefix === '' ? keys.sort(compareCodeUnits) : keys;
 }

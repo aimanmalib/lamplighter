@@ -47,8 +47,7 @@ describe('loadConfig', () => {
   it('loads the shipped config from the working directory and deep-freezes it', () => {
     vi.stubEnv('LAMPLIGHTER_CONFIG', undefined);
     const cfg = loadConfig();
-    expect(cfg.target.repo).toBe('aimanmalib/lamplighter-target');
-    expect(cfg.night.maxUsd).toBe(100);
+    expect(cfg).toEqual(shipped);
     expect(Object.isFrozen(cfg)).toBe(true);
     expect(Object.isFrozen(cfg.night)).toBe(true);
     expect(Object.isFrozen(cfg.rules.allow)).toBe(true);
@@ -134,7 +133,11 @@ describe('loadConfig', () => {
 
 describe('assertReadyForNight', () => {
   it('names every missing field', () => {
-    const err = errorOf(() => assertReadyForNight(shipped));
+    const c = clone();
+    c.target.sonarProject = '';
+    c.sonar.organization = '';
+    c.rules.allow = [];
+    const err = errorOf(() => assertReadyForNight(c as LamplighterConfig));
     expect(err.problems.map((p) => p.split(':')[0])).toEqual([
       '/target/sonarProject',
       '/sonar/organization',

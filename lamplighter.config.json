@@ -10,7 +10,7 @@
   },
   "sonar": {
     "host": "https://sonarcloud.io",
-    "organization": "",
+    "organization": "aimanmalib",
     "tokenEnv": "SONAR_TOKEN",
     "gate": "default (do not change)"
   },

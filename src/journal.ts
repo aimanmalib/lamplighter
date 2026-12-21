@@ -57,6 +57,15 @@ const KEYS = ['t', 'seq', 'actor', 'event', 'data', 'prev', 'hash'] as const;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 
+/**
+ * Orders strings by UTF-16 code units (the default `sort()` order). Not `localeCompare`: its result
+ * depends on the runtime locale and ICU data, and this order feeds every journal hash.
+ */
+export function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /** JSON with object keys sorted recursively and no whitespace. */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
@@ -66,7 +75,7 @@ export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v)).join(',')}]`;
   const obj = value as Record<string, unknown>;
   const parts: string[] = [];
-  for (const key of Object.keys(obj).sort()) {
+  for (const key of Object.keys(obj).sort(compareCodeUnits)) {
     if (obj[key] === undefined || typeof obj[key] === 'function') continue;
     parts.push(`${JSON.stringify(key)}:${canonicalJson(obj[key])}`);
   }
