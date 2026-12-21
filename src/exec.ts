@@ -38,7 +38,8 @@ function killGroup(pid: number | undefined): void {
 
 /**
  * Runs `command` with `args` (never through a shell) in its own process group. On timeout the whole
- * group is killed. Output is redacted before it is returned.
+ * group is killed and the child's output pipes are destroyed, so a grandchild that left the group and
+ * still holds them cannot keep the promise pending. Output is redacted before it is returned.
  */
 export function runCommand(command: string, args: readonly string[], opts: ExecOptions): Promise<ExecResult> {
   return new Promise((resolvePromise, reject) => {
@@ -54,18 +55,26 @@ export function runCommand(command: string, args: readonly string[], opts: ExecO
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let timedOut = false;
+    let settled = false;
     const timer = setTimeout(() => {
       timedOut = true;
       killGroup(child.pid);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      // `close` waits for every holder of the pipes; destroying our ends lets it follow the exit.
     }, opts.timeoutMs);
     child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
     child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
     child.once('error', (error: NodeJS.ErrnoException) => {
       clearTimeout(timer);
+      if (settled) return;
+      settled = true;
       reject(new ExecError(`cannot start ${program} (${error.code ?? 'error'})`));
     });
     child.once('close', (code, signal) => {
       clearTimeout(timer);
+      if (settled) return;
+      settled = true;
       const secrets = opts.secrets ?? [];
       resolvePromise({
         code,

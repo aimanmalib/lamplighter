@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -16,6 +16,53 @@ afterEach(() => {
 
 function node(script: string, env: Record<string, string> = {}, timeoutMs = 10_000, secrets?: string[]) {
   return runCommand(process.execPath, ['-e', script], { cwd: dir, env, timeoutMs, ...(secrets ? { secrets } : {}) });
+}
+
+/** A script that starts a grandchild which writes its pid to `pidFile` and stays alive for up to 20 s. */
+function spawnGrandchild(pidFile: string, spawnOptions: string): string {
+  const tmp = `${pidFile}.tmp`;
+  const grandchild =
+    `const fs=require("fs"); fs.writeFileSync(${JSON.stringify(tmp)},String(process.pid)); ` +
+    `fs.renameSync(${JSON.stringify(tmp)},${JSON.stringify(pidFile)}); setTimeout(()=>{},20000)`;
+  return `require("child_process").spawn(process.execPath,["-e",${JSON.stringify(grandchild)}],${spawnOptions})`;
+}
+
+const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
+
+async function waitForPid(pidFile: string, limitMs = 5000): Promise<number> {
+  const deadline = Date.now() + limitMs;
+  while (!existsSync(pidFile)) {
+    if (Date.now() > deadline) throw new Error(`no pid file after ${limitMs} ms`);
+    await pause(20);
+  }
+  return Number(readFileSync(pidFile, 'utf8'));
+}
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    throw error;
+  }
+}
+
+async function waitUntilGone(pid: number, limitMs = 5000): Promise<boolean> {
+  const deadline = Date.now() + limitMs;
+  while (isAlive(pid)) {
+    if (Date.now() > deadline) return false;
+    await pause(20);
+  }
+  return true;
+}
+
+function killQuietly(pid: number): void {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // Already gone.
+  }
 }
 
 describe('runCommand', () => {
@@ -49,16 +96,32 @@ describe('runCommand', () => {
   });
 
   it('kills the whole process group on timeout, grandchild included', async () => {
-    const marker = join(dir, 'grandchild-survived');
-    const grandchild = `setTimeout(()=>require("fs").writeFileSync(${JSON.stringify(marker)},"x"),1500)`;
-    const script = `require("child_process").spawn(process.execPath,["-e",${JSON.stringify(grandchild)}],{stdio:"ignore"}); setInterval(()=>{},1000)`;
-    const started = Date.now();
-    const r = await node(script, {}, 400);
-    expect(r.timedOut).toBe(true);
-    expect(r.signal).toBe('SIGKILL');
-    expect(Date.now() - started).toBeLessThan(1500);
-    await new Promise((res) => setTimeout(res, 2000));
-    expect(existsSync(marker)).toBe(false);
+    const pidFile = join(dir, 'grandchild.pid');
+    const script = spawnGrandchild(pidFile, '{stdio:"ignore"}') + '; setInterval(()=>{},1000)';
+    let pid: number | undefined;
+    try {
+      const r = await node(script, {}, 3000);
+      expect(r.timedOut).toBe(true);
+      expect(r.signal).toBe('SIGKILL');
+      pid = await waitForPid(pidFile);
+      expect(await waitUntilGone(pid)).toBe(true);
+    } finally {
+      if (pid !== undefined) killQuietly(pid);
+    }
+  });
+
+  it('settles on timeout although a detached grandchild still holds its output', async () => {
+    const pidFile = join(dir, 'grandchild.pid');
+    const script = spawnGrandchild(pidFile, '{stdio:"inherit",detached:true}') + '.unref()';
+    let pid: number | undefined;
+    try {
+      const r = await node(script, {}, 3000);
+      expect(r.timedOut).toBe(true);
+      pid = await waitForPid(pidFile);
+      expect(isAlive(pid)).toBe(true);
+    } finally {
+      if (pid !== undefined) killQuietly(pid);
+    }
   });
 
   it('rejects with ExecError when the command cannot start', async () => {
