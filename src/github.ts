@@ -150,6 +150,19 @@ export class GitHub {
     return undefined;
   }
 
+  /** Every branch on origin under `branchPrefix`, from one `git ls-remote --heads origin`. */
+  async crewBranches(): Promise<Set<string>> {
+    const result = await this.git(['ls-remote', '--heads', 'origin'], 'git ls-remote');
+    const out = new Set<string>();
+    for (const line of result.stdout.split('\n')) {
+      const [sha, ref] = line.trim().split(/\s+/);
+      if (sha === undefined || !SHA40.test(sha) || ref?.startsWith('refs/heads/') !== true) continue;
+      const name = ref.slice('refs/heads/'.length);
+      if (name.startsWith(this.opts.branchPrefix)) out.add(name);
+    }
+    return out;
+  }
+
   private checkBranchName(branch: string): void {
     if (!SAFE_BRANCH.test(branch) || branch.startsWith('-') || branch.includes('..')) {
       throw new GitHubError('branch name is not allowed');

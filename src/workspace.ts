@@ -282,6 +282,21 @@ export class Workspace {
     return out;
   }
 
+  /** The text of every line `to` adds to any file compared with `from`, in diff order. */
+  async addedLines(from: string, to: string): Promise<string[]> {
+    assertSha(from);
+    assertSha(to);
+    const diff = (await this.git(['diff', ...DIFF_FLAGS, '-U0', from, to])).stdout;
+    const out: string[] = [];
+    let inHunk = false;
+    for (const line of diff.split('\n')) {
+      if (line.startsWith('diff --git ')) inHunk = false;
+      else if (line.startsWith('@@ ')) inHunk = true;
+      else if (inHunk && line.startsWith('+')) out.push(line.slice(1));
+    }
+    return out;
+  }
+
   /** Runs an operator's command through `/bin/sh -c` in the workspace, with `CI=1` and no token. */
   async run(command: string, secrets?: readonly string[]): Promise<CommandResult> {
     const result = await this.opts.exec('/bin/sh', ['-c', command], {

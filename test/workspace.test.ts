@@ -207,6 +207,19 @@ describe('Workspace git operations', () => {
     expect(await ws.oldRanges(base, sha!, 'lib/b.js')).toEqual([]);
   });
 
+  it('lists the added lines of every file, even ones that look like diff headers', async () => {
+    const { ws, base } = await ready();
+    const next = [...LINES];
+    next[2] = '++ const x = 3; // NOSONAR';
+    write(dir, 'lib/a.js', `${next.join('\n')}\n`);
+    write(dir, 'lib/c.js', '// @ts-ignore\n');
+    unlinkSync(join(dir, 'lib', 'b.js'));
+    const sha = await ws.snapshot({ parent: base, message: 'edit', ref: 'refs/lamplighter/t6/fix' });
+    expect(await ws.addedLines(base, sha!)).toEqual(['++ const x = 3; // NOSONAR', '// @ts-ignore']);
+    expect(await ws.addedLines(base, base)).toEqual([]);
+    await expect(ws.addedLines(base, 'HEAD')).rejects.toThrow('not a full commit sha');
+  });
+
   it('checks out over a dirty tree, keeps the ignored folder and ignores a stale index.lock', async () => {
     const { ws, base } = await ready();
     write(dir, 'lib/a.js', 'dirty\n');
