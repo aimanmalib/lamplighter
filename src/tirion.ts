@@ -60,6 +60,24 @@ const ACTOR = 'fixer';
 const MAX_ATTEMPTS = 2;
 export const NOT_REPORTED = 'not reported';
 
+export const REFUSAL_MESSAGE =
+  'Nobody is here to approve this, so it was refused. Read and write with your file tools, run only the command you were given, exactly as written, and carry on.';
+
+/** Ends the quoted word, adds an escaped `'`, opens a new quoted word. */
+const QUOTE_ESCAPE = String.raw`'\''`;
+
+/** Quotes `text` as one single-quoted `/bin/sh` word. */
+function shellQuote(text: string): string {
+  return `'${text.replaceAll("'", QUOTE_ESCAPE)}'`;
+}
+
+/** A `--hooks-config` document whose `PermissionRequest` hook denies every request with `message`. */
+export function denyHooks(message: string = REFUSAL_MESSAGE): string {
+  const decision = { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message } } };
+  const command = `printf %s ${shellQuote(JSON.stringify(decision))}`;
+  return JSON.stringify({ hooks: { PermissionRequest: [{ matcher: '*', hooks: [{ type: 'command', command }] }] } });
+}
+
 /** Arguments of `tirion mcp add` that register Sonar's MCP server read-only (ADR 0008). */
 export function mcpAddArgs(config: LamplighterConfig): string[] {
   const { mcp, tokenEnv, organization } = config.sonar;
@@ -124,6 +142,7 @@ export class TirionFixer {
       '--format', 'jsonl',
       '--timeout', String(tirion.timeoutSeconds),
       '--prompt-permission-mode', tirion.permissionMode,
+      '--hooks-config', denyHooks(),
       '--build-provider-profile', models.tirion.provider,
       '--build-base-model', models.tirion.model,
     ];

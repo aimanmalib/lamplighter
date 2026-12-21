@@ -12,7 +12,23 @@ export function testConfig(): LamplighterConfig {
   cfg.sonar.organization = 'crew-org';
   cfg.sonar.tokenEnv = 'TEST_SONAR_TOKEN';
   cfg.sonar.mcp = { name: 'sonar-test', url: 'https://mcp.example/mcp', readOnly: true };
-  cfg.github = { command: 'gh-test', branchPrefix: 'crew/', timeoutSeconds: 5 };
+  cfg.github = {
+    command: 'gh-test',
+    branchPrefix: 'crew/',
+    timeoutSeconds: 5,
+    committer: { name: 'Crew Test', email: 'crew@test.invalid' },
+  };
+  cfg.target = {
+    ...cfg.target,
+    commandTimeoutSeconds: 30,
+    sources: ['lib/'],
+    lcov: 'cov/lcov.info',
+    pinFile: 'test/pin-{slug}.test.mjs',
+    pinTest: 'node --test {pinFile}',
+    pinCoverage: 'cover {pinFile}',
+  };
+  cfg.limits = { ...cfg.limits, maxPinLines: 50, maxBriefWords: 100, excerptLines: 20, feedbackLines: 20 };
+  cfg.paths = { ...cfg.paths, workspace: 'ws' };
   cfg.tirion = { command: 'tirion-test', timeoutSeconds: 60, killGraceSeconds: 5, permissionMode: 'fail-on-ask', retryExitCodes: [75] };
   cfg.models.tirion = { provider: 'prov', model: 'model-x', keyEnv: 'TEST_MODEL_KEY' };
   cfg.night = { ...cfg.night, maxUsd: 10, maxUsdPerTask: 2 };

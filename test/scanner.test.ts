@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { defaultScannerBin, parseProperties, REPORT_TASK, runAnalysis, type AnalysisOptions } from '../src/scanner.js';
+import { defaultScannerBin, parseProperties, REPORT_TASK, reportedTask, runAnalysis, type AnalysisOptions } from '../src/scanner.js';
 import { SonarError } from '../src/sonar.js';
 import { fakeExec } from './helpers.js';
 
@@ -109,6 +109,40 @@ describe('runAnalysis', () => {
     await expect(runAnalysis(options({ branch: 'main' }), slow.exec)).rejects.toThrow(/^scanner timed out$/);
     const killed = fakeExec(() => ({ code: null, signal: 'SIGTERM' }));
     await expect(runAnalysis(options({ branch: 'main' }), killed.exec)).rejects.toThrow(/exited SIGTERM/);
+  });
+});
+
+describe('reportedTask', () => {
+  function report(text: string): void {
+    mkdirSync(join(dir, '.scannerwork'), { recursive: true });
+    writeFileSync(join(dir, REPORT_TASK), text);
+  }
+  const pr = { pullRequest: '4', branch: 'crew/x', base: 'main' };
+
+  it('returns the task of the same project and scope', () => {
+    writeReport();
+    expect(reportedTask(dir, pr, 'crew_target')).toEqual({
+      taskId: 'AZ-task',
+      project: 'crew_target',
+      dashboardUrl: 'https://sonar.example/dashboard?id=crew_target&pullRequest=4',
+    });
+    report('projectKey=crew_target\nceTaskId=AZ-main\ndashboardUrl=https://sonar.example/dashboard?id=crew_target\n');
+    expect(reportedTask(dir, { branch: 'main' }, 'crew_target')?.taskId).toBe('AZ-main');
+  });
+
+  it('ignores a missing file, another project, another scope or no task', () => {
+    expect(reportedTask(dir, pr, 'crew_target')).toBeUndefined();
+    writeReport('someone_else');
+    expect(reportedTask(dir, pr, 'crew_target')).toBeUndefined();
+    writeReport();
+    expect(reportedTask(dir, { ...pr, pullRequest: '5' }, 'crew_target')).toBeUndefined();
+    expect(reportedTask(dir, { branch: 'main' }, 'crew_target')).toBeUndefined();
+    report('projectKey=crew_target\nceTaskId=AZ-main\ndashboardUrl=https://sonar.example/dashboard?id=crew_target\n');
+    expect(reportedTask(dir, pr, 'crew_target')).toBeUndefined();
+    report('projectKey=crew_target\ndashboardUrl=https://sonar.example/dashboard?id=crew_target\n');
+    expect(reportedTask(dir, { branch: 'main' }, 'crew_target')).toBeUndefined();
+    report('projectKey=crew_target\nceTaskId=AZ-x\ndashboardUrl=not a url\n');
+    expect(reportedTask(dir, { branch: 'main' }, 'crew_target')).toBeUndefined();
   });
 });
 

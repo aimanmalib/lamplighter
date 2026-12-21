@@ -6,7 +6,13 @@
     "baseBranch": "master",
     "install": "npm ci",
     "test": "npm test",
-    "coverage": "npm run coverage"
+    "coverage": "npm run coverage",
+    "commandTimeoutSeconds": 600,
+    "sources": ["src/"],
+    "lcov": "coverage/lcov.info",
+    "pinFile": "test/markdown-it/lamplighter-{slug}.test.mjs",
+    "pinTest": "node --test {pinFile}",
+    "pinCoverage": "npx --no-install c8 --include 'src/**' -r lcov node --test --test-reporter=dot {pinFile}"
   },
   "sonar": {
     "host": "https://sonarcloud.io",
@@ -21,7 +27,8 @@
   "github": {
     "command": "gh",
     "branchPrefix": "lamplighter/",
-    "timeoutSeconds": 120
+    "timeoutSeconds": 120,
+    "committer": { "name": "Lamplighter", "email": "crew@lamplighter.invalid" }
   },
   "tirion": {
     "command": "tirion",
@@ -84,7 +91,11 @@
     "maxChangedFiles": 2,
     "testRuns": 2,
     "pinAttempts": 2,
-    "fixAttempts": 2
+    "fixAttempts": 2,
+    "maxPinLines": 120,
+    "maxBriefWords": 150,
+    "excerptLines": 40,
+    "feedbackLines": 40
   },
   "models": {
     "tirion": { "provider": "anthropic", "model": "claude-opus-5-5", "keyEnv": "ANTHROPIC_API_KEY" },
@@ -99,7 +110,8 @@
   "paths": {
     "state": "state",
     "secretsFile": "state/secrets.env",
-    "runs": "runs"
+    "runs": "runs",
+    "workspace": "workspace"
   },
   "stopFile": "state/STOP",
   "locale": "en",
