@@ -51,6 +51,11 @@ export interface LamplighterConfig {
     maxTasks: number;
     maxUsd: number;
     maxUsdPerTask: number;
+    stepAttempts: number;
+    maxConsecutiveFailures: number;
+    retryDelaySeconds: number;
+    pauseSeconds: number;
+    rescanSeconds: number;
   };
   rules: {
     allow: string[];
