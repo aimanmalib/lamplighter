@@ -5,7 +5,7 @@
   "description": "Values the Lamplighter night run reads at start-up. Everything that may change lives here, not in code.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["target", "sonar", "night", "rules", "limits", "models", "drills", "paths", "stopFile", "locale", "timeZone"],
+  "required": ["target", "sonar", "github", "tirion", "night", "rules", "limits", "models", "drills", "paths", "stopFile", "locale", "timeZone"],
   "$defs": {
     "relativePath": {
       "type": "string",
@@ -14,6 +14,8 @@
     },
     "positiveNumber": { "type": "number", "exclusiveMinimum": 0 },
     "positiveInteger": { "type": "integer", "minimum": 1 },
+    "envName": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "commandName": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
     "modelRef": { "type": "string", "pattern": "^[a-z0-9-]+:[A-Za-z0-9._-]+$" },
     "ruleKeys": {
       "type": "array",
@@ -51,7 +53,7 @@
       "type": "object",
       "description": "SonarQube server settings.",
       "additionalProperties": false,
-      "required": ["host", "organization", "tokenEnv", "gate"],
+      "required": ["host", "organization", "tokenEnv", "gate", "scanTimeoutSeconds", "requestTimeoutSeconds", "poll", "mcp"],
       "properties": {
         "host": { "type": "string", "pattern": "^https://[^\\s/?#]+(?:[/?#]\\S*)?$", "description": "Base https:// URL of the SonarQube server." },
         "organization": {
@@ -63,7 +65,64 @@
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
           "description": "Name of the environment variable that holds the SonarQube token (never the token itself)."
         },
-        "gate": { "type": "string", "minLength": 1, "description": "Quality gate the fixes must pass; informational, the gate itself is managed on the server." }
+        "gate": { "type": "string", "minLength": 1, "description": "Quality gate the fixes must pass; informational, the gate itself is managed on the server." },
+        "scanTimeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds one scanner run may take before it is killed." },
+        "requestTimeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds one SonarQube Web API request may take, body included, before it is aborted and counted as a network error." },
+        "poll": {
+          "type": "object",
+          "description": "How the crew waits for a SonarQube background task (api/ce/task).",
+          "additionalProperties": false,
+          "required": ["intervalSeconds", "timeoutSeconds"],
+          "properties": {
+            "intervalSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds between two task status reads." },
+            "timeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds after which a task that has not finished counts as failed." }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "description": "Sonar's hosted MCP server the Fixer reads SonarQube through (ADR 0008). The organization sent is sonar.organization.",
+          "additionalProperties": false,
+          "required": ["name", "url", "readOnly"],
+          "properties": {
+            "name": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "Name the server is registered under in Tirion." },
+            "url": { "type": "string", "pattern": "^https://[^\\s/?#]+(?:[/?#]\\S*)?$", "description": "https:// URL of the MCP server." },
+            "readOnly": { "const": true, "description": "Always true: the Fixer never gets a tool that can change an issue's status." }
+          }
+        }
+      }
+    },
+    "github": {
+      "type": "object",
+      "description": "How the crew talks to GitHub (pushes and pull requests on target.repo only).",
+      "additionalProperties": false,
+      "required": ["command", "branchPrefix", "timeoutSeconds"],
+      "properties": {
+        "command": { "$ref": "#/$defs/commandName", "description": "GitHub CLI program, looked up on PATH." },
+        "branchPrefix": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*/$",
+          "not": { "enum": ["claude/", "dependabot/"] },
+          "description": "Prefix of every branch the crew pushes, ending in '/'. Never claude/ or dependabot/."
+        },
+        "timeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds one git or gh command may take." }
+      }
+    },
+    "tirion": {
+      "type": "object",
+      "description": "How the Fixer runs Tirion headless (ADR 0002, 0003).",
+      "additionalProperties": false,
+      "required": ["command", "timeoutSeconds", "killGraceSeconds", "permissionMode", "retryExitCodes"],
+      "properties": {
+        "command": { "$ref": "#/$defs/commandName", "description": "Tirion program, looked up on PATH." },
+        "timeoutSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Seconds passed to tirion --timeout." },
+        "killGraceSeconds": { "$ref": "#/$defs/positiveNumber", "description": "Extra seconds before the process is killed when Tirion does not stop by itself." },
+        "permissionMode": { "const": "fail-on-ask", "description": "Always fail-on-ask: a headless run never waits for an approval." },
+        "retryExitCodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1, "maximum": 255 },
+          "description": "Exit codes after which a Tirion run is tried once more."
+        }
       }
     },
     "night": {
@@ -117,10 +176,11 @@
           "type": "object",
           "description": "Provider and model the Tirion coding agent runs with.",
           "additionalProperties": false,
-          "required": ["provider", "model"],
+          "required": ["provider", "model", "keyEnv"],
           "properties": {
             "provider": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Model provider name." },
-            "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Model identifier at the provider." }
+            "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Model identifier at the provider." },
+            "keyEnv": { "$ref": "#/$defs/envName", "description": "Name of the environment variable that holds the provider key (never the key itself)." }
           }
         },
         "planner": { "$ref": "#/$defs/modelRef", "description": "Planner model as provider:model." },

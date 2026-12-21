@@ -69,8 +69,8 @@ export function compareCodeUnits(a: string, b: string): number {
 /** JSON with object keys sorted recursively and no whitespace. */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
-    const s = JSON.stringify(value);
-    return s === undefined ? 'null' : s;
+    // JSON.stringify returns undefined (never null) for undefined, functions and symbols.
+    return (JSON.stringify(value) as string | undefined) ?? 'null';
   }
   if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v)).join(',')}]`;
   const obj = value as Record<string, unknown>;
@@ -93,23 +93,22 @@ const WEB_URL = /^https?:\/\//i;
 
 /** Returns the first string (value or key) inside `value` that looks like an absolute host path. */
 export function findAbsolutePath(value: unknown): string | undefined {
-  if (typeof value === 'string') {
-    if (ABSOLUTE.test(value)) return value;
-    if (!WEB_URL.test(value) && (value.includes('/home/') || value.includes('/Users/'))) return value;
-    return undefined;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findAbsolutePath(item);
-      if (found !== undefined) return found;
-    }
-    return undefined;
-  }
-  if (value !== null && typeof value === 'object') {
-    for (const [key, item] of Object.entries(value)) {
-      const found = findAbsolutePath(key) ?? findAbsolutePath(item);
-      if (found !== undefined) return found;
-    }
+  if (typeof value === 'string') return looksAbsolute(value) ? value : undefined;
+  if (Array.isArray(value)) return firstAbsolute(value);
+  if (value !== null && typeof value === 'object') return firstAbsolute(Object.entries(value).flat());
+  return undefined;
+}
+
+function looksAbsolute(text: string): boolean {
+  if (ABSOLUTE.test(text)) return true;
+  return !WEB_URL.test(text) && (text.includes('/home/') || text.includes('/Users/'));
+}
+
+/** First hit in `items`, in order; an object's entries are flattened to key, value, key, value. */
+function firstAbsolute(items: readonly unknown[]): string | undefined {
+  for (const item of items) {
+    const found = findAbsolutePath(item);
+    if (found !== undefined) return found;
   }
   return undefined;
 }
@@ -285,7 +284,7 @@ export class Journal {
   }
 
   head(): string {
-    return this.list.length === 0 ? ZERO_HASH : this.list[this.list.length - 1]!.hash;
+    return this.list.at(-1)?.hash ?? ZERO_HASH;
   }
 
   /** State of an idempotent side effect, from its effect.* events. A failed effect counts as started. */

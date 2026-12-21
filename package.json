@@ -15,6 +15,7 @@
     "push": "bash scripts/push.sh"
   },
   "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
     "ajv": "^8.17.1"
   },
   "devDependencies": {
