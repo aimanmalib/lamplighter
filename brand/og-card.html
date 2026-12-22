@@ -1,0 +1,115 @@
+<!doctype html>
+<!--
+  Social preview card, 1280 x 640. Render: open at that viewport and screenshot (brand/og-card.png).
+  The street below is copied from the morning report of night-1 (journal runs/2026-12-22-night-1/run.jsonl):
+  one lamp for each issue in the order the crew finished them, one stretch for each hour. The counts are that report's.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lamplighter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&display=block">
+<style>
+:root { --night: #202b52; --fg: #f2f4fb; --muted: #b9c3de; --gas: #ffcf5c; --iron: #8d9ac0; --flag: #ff9a7a; --ground: #161e3c; --edge: 72px; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; width: 1280px; height: 640px; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--night); color: var(--fg); font-family: "Young Serif", Georgia, serif;
+}
+h1 { margin: 46px var(--edge) 0; font-size: 64px; line-height: 1; font-weight: 400; color: var(--gas); }
+.claim { margin: 20px var(--edge) 0; max-width: 1100px; font-size: 82px; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.iron { fill: var(--iron); }
+.glass { fill: none; stroke: var(--iron); stroke-width: 1; stroke-linejoin: round; }
+.glass.lit { fill: var(--gas); }
+.glow { fill: var(--gas); opacity: 0.2; }
+.flag { fill: var(--flag); }
+.cable { fill: none; stroke: var(--iron); stroke-width: 2; }
+.pin { fill: none; stroke: var(--iron); stroke-width: 1; }
+.hours { list-style: none; margin: auto 0 0; padding: 0; display: flex; }
+.hour { flex: 1 1 auto; }
+.lamps { display: flex; align-items: flex-end; padding: 0 4px; border-bottom: 3px solid var(--iron); }
+.lamp { flex: none; width: 25px; height: 75px; }
+.lamp.plug { height: 78px; margin-bottom: -3px; background: var(--night); }
+.lamp svg { display: block; width: 100%; height: 100%; }
+.foot { background: var(--ground); }
+.clock { display: block; padding: 8px 0 0 10px; font-size: 22px; color: var(--muted); background: var(--ground); }
+.counts { list-style: none; margin: 0; padding: 22px var(--edge) 34px; display: flex; justify-content: space-between; font-size: 32px; line-height: 1; }
+.counts li { display: flex; align-items: flex-end; gap: 12px; }
+.key { width: 17px; height: 51px; }
+</style>
+</head>
+<body>
+<h1>Lamplighter</h1>
+<p class="claim">A night crew that merges only what it can prove</p>
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="lamp-merged" viewBox="0 0 16 48"><path class="glow" d="M5.5 13H10.5L15 48H1Z"/><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass lit" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/></symbol>
+<symbol id="lamp-skipped" viewBox="0 0 16 48"><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/></symbol>
+<symbol id="lamp-needsYou" viewBox="0 0 16 48"><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/><path class="flag" d="M8.75 16 15 19 8.75 22Z"/></symbol>
+<symbol id="lamp-plug" viewBox="0 0 16 50"><path class="cable" d="M0 49H2.5M16 49H13.5"/><rect class="iron" x="2.5" y="40" width="4" height="10" rx="0.75"/><path class="pin" d="M6.5 43H8.5M6.5 47H8.5"/><rect class="glass" x="10.5" y="38.5" width="3" height="11" rx="0.75"/></symbol>
+</svg>
+<ol class="hours">
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:07" title="lit: merged, 19:07"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:18" title="lit: merged, 19:18"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:26" title="lit: merged, 19:26"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:33" title="lit: merged, 19:33"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:41" title="lit: merged, 19:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:49" title="lit: merged, 19:49"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 19:56" title="lit: merged, 19:56"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp skipped" role="img" aria-label="dark: skipped, 19:57" title="dark: skipped, 19:57"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg></span></span><span class="clock">19:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:03" title="lit: merged, 20:03"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp plug" role="img" aria-label="gap: plug pulled, 20:10" title="gap: plug pulled, 20:10"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:14" title="lit: merged, 20:14"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:22" title="lit: merged, 20:22"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:29" title="lit: merged, 20:29"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:36" title="lit: merged, 20:36"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp needsYou" role="img" aria-label="flag: needs you, 20:49" title="flag: needs you, 20:49"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 20:54" title="lit: merged, 20:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">20:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:03" title="lit: merged, 21:03"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:11" title="lit: merged, 21:11"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:23" title="lit: merged, 21:23"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:29" title="lit: merged, 21:29"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:41" title="lit: merged, 21:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp plug" role="img" aria-label="gap: plug pulled, 21:42" title="gap: plug pulled, 21:42"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 21:53" title="lit: merged, 21:53"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp needsYou" role="img" aria-label="flag: needs you, 21:59" title="flag: needs you, 21:59"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span></span><span class="clock">21:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:06" title="lit: merged, 22:06"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:17" title="lit: merged, 22:17"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp needsYou" role="img" aria-label="flag: needs you, 22:22" title="flag: needs you, 22:22"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:28" title="lit: merged, 22:28"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:37" title="lit: merged, 22:37"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:47" title="lit: merged, 22:47"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 22:54" title="lit: merged, 22:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">22:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:04" title="lit: merged, 23:04"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:16" title="lit: merged, 23:16"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:24" title="lit: merged, 23:24"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:31" title="lit: merged, 23:31"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:41" title="lit: merged, 23:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp plug" role="img" aria-label="gap: plug pulled, 23:41" title="gap: plug pulled, 23:41"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 23:53" title="lit: merged, 23:53"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">23:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:01" title="lit: merged, 00:01"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:10" title="lit: merged, 00:10"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:21" title="lit: merged, 00:21"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:31" title="lit: merged, 00:31"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp skipped" role="img" aria-label="dark: skipped, 00:33" title="dark: skipped, 00:33"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:44" title="lit: merged, 00:44"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>
+<span class="lamp merged" role="img" aria-label="lit: merged, 00:54" title="lit: merged, 00:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">00:00</span></li>
+<li class="hour"><span class="lamps">
+<span class="lamp merged" role="img" aria-label="lit: merged, 01:01" title="lit: merged, 01:01"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">01:00</span></li>
+</ol>
+<div class="foot">
+<ul class="counts">
+<li><svg class="key" aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg>38 fixes merged</li>
+<li><svg class="key" aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg>3 left for a person</li>
+<li><svg class="key" aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg>2 skipped</li>
+<li><svg class="key" aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg>plug pulled 3 times</li>
+</ul>
+</div>
+</body>
+</html>
