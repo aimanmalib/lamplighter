@@ -92,6 +92,36 @@ export function mcpAddArgs(config: LamplighterConfig): string[] {
   ];
 }
 
+/** The argument list of one headless run; the prompt is the only free text and goes in `--prompt`. */
+export function tirionArgs(config: LamplighterConfig, prompt: string, cwd: string, format = 'jsonl'): string[] {
+  const { tirion, models } = config;
+  return [
+    '--prompt', prompt,
+    '--cd', cwd,
+    '--format', format,
+    '--timeout', String(tirion.timeoutSeconds),
+    '--prompt-permission-mode', tirion.permissionMode,
+    '--hooks-config', denyHooks(),
+    '--build-provider-profile', models.tirion.provider,
+    '--build-base-model', models.tirion.model,
+  ];
+}
+
+/** The whole environment of a headless run: `PATH`, `HOME`, `LANG`, `TIRION_HOME` and both secrets. */
+export function tirionEnv(
+  config: LamplighterConfig,
+  tirionHome: string,
+  secrets: { modelKey: string; sonarToken: string },
+  env: Record<string, string | undefined> = process.env,
+): Record<string, string> {
+  return {
+    ...baseEnv(env),
+    TIRION_HOME: tirionHome,
+    [config.models.tirion.keyEnv]: secrets.modelKey,
+    [config.sonar.tokenEnv]: secrets.sonarToken,
+  };
+}
+
 /** Runs `tirion mcp test <name>` with the SonarQube token set for the child only. */
 export async function checkMcp(opts: {
   config: LamplighterConfig;
@@ -135,28 +165,13 @@ export class TirionFixer {
 
   /** The argument list; the brief is the only free text and goes in `--prompt`. */
   args(brief: string, worktree: string): string[] {
-    const { tirion, models } = this.opts.config;
-    return [
-      '--prompt', brief,
-      '--cd', worktree,
-      '--format', 'jsonl',
-      '--timeout', String(tirion.timeoutSeconds),
-      '--prompt-permission-mode', tirion.permissionMode,
-      '--hooks-config', denyHooks(),
-      '--build-provider-profile', models.tirion.provider,
-      '--build-base-model', models.tirion.model,
-    ];
+    return tirionArgs(this.opts.config, brief, worktree);
   }
 
   /** The child's whole environment. */
   childEnv(): Record<string, string> {
     const { config, tirionHome, secrets } = this.opts;
-    return {
-      ...baseEnv(this.opts.env ?? process.env),
-      TIRION_HOME: tirionHome,
-      [config.models.tirion.keyEnv]: secrets.modelKey,
-      [config.sonar.tokenEnv]: secrets.sonarToken,
-    };
+    return tirionEnv(config, tirionHome, secrets, this.opts.env ?? process.env);
   }
 
   private timeoutMs(): number {

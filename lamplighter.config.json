@@ -118,6 +118,15 @@
   "ledger": {
     "minTirionShare": 0.8
   },
+  "supervisor": {
+    "restartDelaySeconds": 5,
+    "readyAttempts": 5,
+    "readyDelaySeconds": 60,
+    "quickFailureSeconds": 30,
+    "quickFailures": 5,
+    "quickFailureDelaySeconds": 60,
+    "graceMinutes": 60
+  },
   "paths": {
     "state": "state",
     "secretsFile": "state/secrets.env",

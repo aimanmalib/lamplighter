@@ -166,6 +166,18 @@ describe('loadConfig', () => {
     ['ledger share above 1', (c) => (c.ledger.minTirionShare = 1.1), '/ledger/minTirionShare'],
     ['negative ledger share', (c) => (c.ledger.minTirionShare = -0.1), '/ledger/minTirionShare'],
     ['missing ledger share', (c) => delete c.ledger.minTirionShare, '/ledger/minTirionShare: is required'],
+    ['missing supervisor', (c) => delete c.supervisor, '/supervisor: is required'],
+    ['restartDelaySeconds 11', (c) => (c.supervisor.restartDelaySeconds = 11), '/supervisor/restartDelaySeconds'],
+    ['negative restartDelaySeconds', (c) => (c.supervisor.restartDelaySeconds = -1), '/supervisor/restartDelaySeconds'],
+    ['zero readyAttempts', (c) => (c.supervisor.readyAttempts = 0), '/supervisor/readyAttempts'],
+    ['fractional readyAttempts', (c) => (c.supervisor.readyAttempts = 1.5), '/supervisor/readyAttempts'],
+    ['negative readyDelaySeconds', (c) => (c.supervisor.readyDelaySeconds = -1), '/supervisor/readyDelaySeconds'],
+    ['negative quickFailureSeconds', (c) => (c.supervisor.quickFailureSeconds = -1), '/supervisor/quickFailureSeconds'],
+    ['zero quickFailures', (c) => (c.supervisor.quickFailures = 0), '/supervisor/quickFailures'],
+    ['negative quickFailureDelaySeconds', (c) => (c.supervisor.quickFailureDelaySeconds = -1), '/supervisor/quickFailureDelaySeconds'],
+    ['negative graceMinutes', (c) => (c.supervisor.graceMinutes = -1), '/supervisor/graceMinutes'],
+    ['missing graceMinutes', (c) => delete c.supervisor.graceMinutes, '/supervisor/graceMinutes: is required'],
+    ['unknown supervisor key', (c) => (c.supervisor.extra = 1), '/supervisor/extra: unknown property'],
   ];
 
   it.each(cases)('rejects %s', (_name, mutate, expected) => {
@@ -219,6 +231,30 @@ describe('loadConfig', () => {
     for (const field of [p.plug, p.plug?.properties?.stepMs, p.plug?.properties?.step, p.ledger, p.ledger?.properties?.minTirionShare]) {
       expect(field?.description).toMatch(/\w/);
     }
+  });
+
+  it('accepts fractional and zero supervisor delays and describes every supervisor field', () => {
+    const c = clone();
+    c.supervisor = {
+      restartDelaySeconds: 0,
+      readyAttempts: 1,
+      readyDelaySeconds: 0.25,
+      quickFailureSeconds: 0.5,
+      quickFailures: 1,
+      quickFailureDelaySeconds: 0,
+      graceMinutes: 0.01,
+    };
+    expect(validateConfig(c)).toEqual([]);
+    c.supervisor.restartDelaySeconds = 10;
+    c.supervisor.graceMinutes = 0;
+    expect(validateConfig(c)).toEqual([]);
+    type Props = Record<string, { description?: string; properties?: Props }>;
+    const schema = JSON.parse(readFileSync('lamplighter.config.schema.json', 'utf8')) as { properties: Props };
+    const supervisor = schema.properties.supervisor;
+    expect(supervisor?.description).toMatch(/\w/);
+    const keys = ['restartDelaySeconds', 'readyAttempts', 'readyDelaySeconds', 'quickFailureSeconds', 'quickFailures', 'quickFailureDelaySeconds', 'graceMinutes'];
+    expect(Object.keys(supervisor?.properties ?? {}).sort()).toEqual([...keys].sort());
+    for (const key of keys) expect(supervisor?.properties?.[key]?.description).toMatch(/\w/);
   });
 
   it('accepts valid relative paths and rule keys', () => {

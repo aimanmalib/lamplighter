@@ -5,7 +5,7 @@
   "description": "Values the Lamplighter night run reads at start-up. Everything that may change lives here, not in code.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["target", "sonar", "github", "tirion", "night", "rules", "limits", "models", "drills", "plug", "ledger", "paths", "stopFile", "locale", "timeZone"],
+  "required": ["target", "sonar", "github", "tirion", "night", "rules", "limits", "models", "drills", "plug", "ledger", "supervisor", "paths", "stopFile", "locale", "timeZone"],
   "$defs": {
     "relativePath": {
       "type": "string",
@@ -302,6 +302,21 @@
       "required": ["minTirionShare"],
       "properties": {
         "minTirionShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Lowest share (0 to 1) of the lines below src/ written in Tirion sessions for the ledger to pass." }
+      }
+    },
+    "supervisor": {
+      "type": "object",
+      "description": "scripts/clock-out.sh: how the supervisor starts a night, keeps the crew alive and gives up.",
+      "additionalProperties": false,
+      "required": ["restartDelaySeconds", "readyAttempts", "readyDelaySeconds", "quickFailureSeconds", "quickFailures", "quickFailureDelaySeconds", "graceMinutes"],
+      "properties": {
+        "restartDelaySeconds": { "type": "number", "minimum": 0, "maximum": 10, "description": "Seconds before an ended crew or drill process is started again." },
+        "readyAttempts": { "type": "integer", "minimum": 1, "maximum": 100, "description": "How often npm ci and lamplighter ready are tried before the night fails." },
+        "readyDelaySeconds": { "type": "number", "minimum": 0, "maximum": 3600, "description": "Seconds between two attempts of npm ci or lamplighter ready." },
+        "quickFailureSeconds": { "type": "number", "minimum": 0, "maximum": 3600, "description": "A crew run that ends by an exit code sooner than this many seconds after its start is a quick failure." },
+        "quickFailures": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Quick failures in a row after which the supervisor waits quickFailureDelaySeconds instead of restartDelaySeconds." },
+        "quickFailureDelaySeconds": { "type": "number", "minimum": 0, "maximum": 3600, "description": "Seconds before the next crew start after quickFailures quick failures in a row." },
+        "graceMinutes": { "type": "number", "minimum": 0, "maximum": 1440, "description": "Minutes after night.maxHours, counted from the first crew start, after which the supervisor ends the crew and gives up." }
       }
     },
     "paths": {
