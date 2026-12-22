@@ -14,6 +14,14 @@ import { testConfig } from './helpers.js';
 /** A token the workspace sees in its environment; it must never reach the journal. */
 export const TOKEN = 'gh-secret-token-123';
 
+/**
+ * The time limit of a test file whose tests work on a real clone. One such test starts up to 35 git and Node processes,
+ * one after the other. Each takes a few milliseconds of processor time, but on a machine with four times more work than
+ * cores it waits 150 ms on average for its turn, so the sum says how busy the machine is and not whether the code hangs. A
+ * process that does hang is stopped by the time limits every `Workspace` here has: 10 s for git, 10 or 30 s for a command.
+ */
+export const REAL_CLONE_LIMIT_MS = 60_000;
+
 /** `lib/a.js`; the issue is the loop on lines 3-5. */
 export const SOURCE = [
   'export function total(items) {',
@@ -186,7 +194,9 @@ export async function seedTarget(cfg: LamplighterConfig): Promise<Seed> {
   const root = mkdtempSync(join(tmpdir(), 'lamplighter-seed-'));
   const { home, origin, dir } = layout(root);
   const seed = join(root, 'seed');
-  mkdirSync(home);
+  // Without git's sample hooks each copy in `makeTarget` has some thirty files less.
+  mkdirSync(join(home, 'template'), { recursive: true });
+  writeFileSync(join(home, '.gitconfig'), `[init]\n\ttemplateDir = ${join(home, 'template')}\n`);
   const git = gitIn(home);
   git(root, 'init', '--quiet', '--bare', '-b', 'main', origin);
   git(root, 'init', '--quiet', '-b', 'main', seed);

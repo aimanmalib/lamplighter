@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createVerifier, type VerifierOptions } from '../src/agents/verifier.js';
 import type { LamplighterConfig } from '../src/config.js';
 import type { PullRequest } from '../src/github.js';
@@ -16,6 +16,7 @@ import {
   makeTarget,
   passingRun,
   pinText,
+  REAL_CLONE_LIMIT_MS,
   redSuite,
   seedTarget,
   stepContext,
@@ -25,6 +26,8 @@ import {
   type Seed,
   type Target,
 } from './target-repo.js';
+
+vi.setConfig({ testTimeout: REAL_CLONE_LIMIT_MS, hookTimeout: REAL_CLONE_LIMIT_MS });
 
 let seed: Seed;
 /** The usual pin and fix, committed once in the seed: making two commits takes about 25 git processes. */
