@@ -25,11 +25,10 @@ You need Node.js 22 and nothing else: no token, no account. Only `npm ci` uses t
 ```sh
 git clone https://github.com/aimanmalib/lamplighter
 cd lamplighter
-npm ci
-npm run plug
+bash demo/run.sh
 ```
 
-This starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
+The script installs and builds, checks the recorded night in `runs/` without asking anyone (it says so if your copy has none), and then pulls the plug. To pull it again, use `npm run plug`. It starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
 
 ```text
 step 4 of 6 (verify) started
