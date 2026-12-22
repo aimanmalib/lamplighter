@@ -28,7 +28,7 @@ cd lamplighter
 bash demo/run.sh
 ```
 
-The script installs and builds, checks the recorded night in `runs/` without asking anyone (it says so if your copy has none), and then pulls the plug. To pull it again, use `npm run plug`. It starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
+It takes about a minute. The script installs and builds, then checks the recorded night in `runs/` offline (if your copy has none, it says so and goes on). Last, it runs the plug test, which you can repeat with `npm run plug`. The test starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
 
 ```text
 step 4 of 6 (verify) started
