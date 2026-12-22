@@ -4,6 +4,7 @@ import type { JournalEntry, JsonObject } from './journal.js';
 import { isRecord } from './json.js';
 import { narrativeProblem } from './narrative.js';
 import { STEPS } from './steps.js';
+import { reportStreet, type ReportStreet } from './street.js';
 
 /** One table cell: text, with an optional link. */
 export interface Cell {
@@ -37,6 +38,8 @@ export interface Section {
 export interface ReportDocument {
   title: string;
   lead: string;
+  /** The night as a street with one lamp for each issue; only when there are hours. */
+  street?: ReportStreet;
   sections: Section[];
 }
 
@@ -287,9 +290,11 @@ export function buildReport(entries: readonly JournalEntry[], opts: ReportOption
     facts: nightFacts(entries, opts.links),
     ...clock(opts.timeZone),
   };
+  const street = reportStreet(c.facts, opts.timeZone, (key) => c.t(key));
   return {
     title: c.t('report.title', { night: opts.night }),
     lead: lead(c, opts.timeZone),
+    ...(street === undefined ? {} : { street }),
     sections: [
       summary(c, entries),
       glance(c),

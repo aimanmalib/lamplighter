@@ -1,4 +1,8 @@
 import type { Cell, ReportDocument, Section, Table } from './report.js';
+import type { MarkKind, ReportStreet } from './street.js';
+
+/** The sign of each mark in the text drawing of the street. */
+export const MARK_SIGNS: Readonly<Record<MarkKind, string>> = { merged: '*', skipped: '.', needsYou: '!', plug: '/' };
 
 const SPECIAL = ['|', '`', '<', '*', '_', '[', ']'];
 const LINE_BREAKS = ['\r\n', '\r', '\n', '\u2028', '\u2029'];
@@ -55,9 +59,20 @@ function sectionLines(section: Section): string[] {
   return out;
 }
 
+/** The street as a caption, a text drawing with one line per hour, and the legend. */
+function streetLines(street: ReportStreet): string[] {
+  const hours = street.hours.map((h) => {
+    const label = escapeMarkdown(h.label);
+    return h.marks.length === 0 ? label : `${label}  ${h.marks.map((m) => MARK_SIGNS[m.kind]).join(' ')}`;
+  });
+  const legend = street.legend.map((l) => `\`${MARK_SIGNS[l.kind]}\` ${escapeMarkdown(l.text)}`).join(', ');
+  return ['', escapeMarkdown(street.caption), '', '```text', ...hours, '```', '', legend];
+}
+
 /** The report as Markdown. */
 export function toMarkdown(doc: ReportDocument): string {
   const out = [`# ${escapeMarkdown(doc.title)}`, '', escapeMarkdown(doc.lead)];
+  if (doc.street !== undefined) out.push(...streetLines(doc.street));
   for (const section of doc.sections) out.push('', ...sectionLines(section));
   return `${out.join('\n')}\n`;
 }
