@@ -30,6 +30,7 @@ describe('nightFacts', () => {
       lines: entries.length,
       openTask: false,
       dropped: 1,
+      flakySuites: 0,
       drillsPlanned: 2,
       unplannedRestarts: 1,
       repeated: 1,
@@ -85,6 +86,14 @@ describe('nightFacts', () => {
     expect(f.hours).toBe(2.5);
     expect(f.needsYou.map((n) => n.issue)).toEqual(['AZ-B']);
     expect(f.skipped).toEqual([]);
+  });
+
+  it('counts the suite runs that failed and passed when repeated', () => {
+    const w = openNight(dirs.make());
+    w.journal.append('night', 'night.started', { startedAt: T0 });
+    w.journal.append('fixer', 'suite.flaky', { label: 'AZ-A', tests: ['adds up'], repeats: 1 });
+    w.journal.append('verifier', 'suite.flaky', { label: 'AZ-A', tests: [], repeats: 1 });
+    expect(nightFacts(w.journal.entries(), LINKS).flakySuites).toBe(2);
   });
 
   it('rounds the hours down, never up', () => {

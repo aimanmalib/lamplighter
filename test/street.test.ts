@@ -21,6 +21,7 @@ function facts(over: Partial<NightFacts> = {}): NightFacts {
     needsYou: [],
     dropped: 0,
     undone: [],
+    flakySuites: 0,
     drills: [],
     drillsPlanned: null,
     unplannedRestarts: 0,

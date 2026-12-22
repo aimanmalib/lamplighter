@@ -8,8 +8,9 @@ import { SHA40 } from '../json.js';
 import { coversRange, normalizeLcovPath, parseLcov, type Lcov, type LineRange } from '../lcov.js';
 import type { SonarIssue } from '../sonar.js';
 import { safeMessage, type StepContext, type StepHandler, type StepOutcome, type Task } from '../steps.js';
+import { FAILING_TESTS, runInTime, runSuite, type Problem } from '../suite.js';
 import type { TirionResult, TirionRunInput } from '../tirion.js';
-import type { CommandResult, Workspace } from '../workspace.js';
+import type { Workspace } from '../workspace.js';
 
 export type CheckWorkspace = Pick<
   Workspace,
@@ -24,7 +25,7 @@ export interface CheckOptions {
 export interface FixerOptions extends CheckOptions {
   workspace: CheckWorkspace & Pick<Workspace, 'snapshot' | 'resolve' | 'message'>;
   tirion: { run(input: TirionRunInput): Promise<TirionResult> };
-  journal: Pick<Journal, 'entries' | 'append'>;
+  journal: Pick<Journal, 'entries' | 'append' | 'logLine'>;
 }
 
 /** What one effect `tirion-<n>` records. */
@@ -32,12 +33,6 @@ export interface AttemptResult {
   commit: string | null;
   sessionId: string | null;
   reason: string | null;
-}
-
-/** Why a commit is refused; `output` is command output and only ever goes into the next prompt. */
-export interface Problem {
-  reason: string;
-  output?: string;
 }
 
 interface StepPlan {
@@ -67,16 +62,6 @@ function relativeLcov(lcov: Lcov, dir: string): Lcov {
   const out: Lcov = new Map();
   for (const [file, lines] of lcov) out.set(isAbsolute(file) ? normalizeLcovPath(relative(dir, file)) : file, lines);
   return out;
-}
-
-/**
- * Runs one of the target's commands, called `name` in the error. A run that ran out of time says nothing about the
- * code: it throws, so the step fails and is retried instead of refusing an attempt.
- */
-export async function runInTime(opts: CheckOptions, command: string, name: string): Promise<CommandResult> {
-  const result = await opts.workspace.run(command);
-  if (result.timedOut) throw new Error(`${name} did not finish within ${opts.config.target.commandTimeoutSeconds} s`);
-  return result;
 }
 
 async function runCommand(opts: CheckOptions, command: string, name: string, failure: string): Promise<Problem | undefined> {
@@ -125,18 +110,27 @@ export async function fixDiffProblem(opts: CheckOptions, issue: SonarIssue, from
   return undefined;
 }
 
-async function fixCheck(opts: CheckOptions, issue: SonarIssue, from: string, to: string): Promise<Problem | undefined> {
+async function fixCheck(opts: FixerOptions, issue: SonarIssue, from: string, to: string): Promise<Problem | undefined> {
   const problem = await fixDiffProblem(opts, issue, from, to);
   if (problem !== undefined) return problem;
   await opts.workspace.checkout(to);
-  return runCommand(opts, opts.config.target.test, 'the test suite', 'the test suite fails with the fix');
+  const suite = await runSuite(opts, { label: issue.key, actor: 'fixer', failure: 'the test suite fails with the fix' });
+  return suite.problem;
 }
 
-/** The reason plus the last lines of output, for the next prompt only. */
+/** The reason plus the last lines of output, for the next prompt only; a leading `Failing tests:` line is kept. */
 export function feedbackText(problem: Problem, lines: number): string {
-  const tail = problem.output === undefined ? '' : lastLines(problem.output, lines);
-  if (tail === '') return problem.reason;
-  return [problem.reason, '', 'Last lines of the output:', tail].join('\n');
+  let output = problem.output ?? '';
+  let named: string | undefined;
+  if (output.startsWith(FAILING_TESTS)) {
+    const end = output.indexOf('\n');
+    named = end < 0 ? output : output.slice(0, end);
+    output = end < 0 ? '' : output.slice(end + 1);
+  }
+  const head = named === undefined ? [problem.reason] : [problem.reason, '', named];
+  const tail = lastLines(output, lines);
+  if (tail === '') return head.join('\n');
+  return [...head, '', 'Last lines of the output:', tail].join('\n');
 }
 
 function withFeedback(lines: string[], feedback: string | undefined): string {

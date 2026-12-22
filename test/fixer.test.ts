@@ -6,24 +6,8 @@ import type { LamplighterConfig } from '../src/config.js';
 import { fillPin, pinFileFor, pinSlug } from '../src/guards.js';
 import { effectKey, Journal, type JsonObject, type OnceHandlers } from '../src/journal.js';
 import type { StepContext, StepResults } from '../src/steps.js';
-import {
-  fakeTirion,
-  FIXED_SOURCE,
-  journalText,
-  makeTarget,
-  passingRun,
-  pinText,
-  seedTarget,
-  SOURCE,
-  stepContext,
-  targetConfig,
-  timeOutOnce,
-  tirionOk,
-  TOKEN,
-  type Seed,
-  type Target,
-  type TirionAction,
-} from './target-repo.js';
+import { fakeTirion, FIXED_SOURCE, journalText, makeTarget, passingRun, pinText, redSuite, seedTarget, SOURCE, stepContext } from './target-repo.js';
+import { targetConfig, timeOutOnce, tirionOk, TOKEN, type Seed, type Target, type TirionAction } from './target-repo.js';
 
 let seed: Seed;
 let cfg: LamplighterConfig;
@@ -52,17 +36,9 @@ function journalledPut(journal: Journal, sessionId: string, file: string, text: 
 }
 
 /** A context whose effects append `effect.started` and then die, before or after `act`. */
-function crashingContext(
-  step: 'pin' | 'fix',
-  results: StepResults,
-  when: 'before-act' | 'after-act',
-  meanwhile?: () => void,
-  journal: Journal = t.journal,
-): StepContext {
+function crashingContext(step: 'pin' | 'fix', results: StepResults, when: 'before-act' | 'after-act', meanwhile?: () => void, journal = t.journal): StepContext {
   return {
-    task: t.task,
-    step,
-    results,
+    task: t.task, step, results,
     effect: async <T>(name: string, handlers: OnceHandlers<T>): Promise<T> => {
       journal.append('fixer', 'effect.started', { key: effectKey(t.task.issue.key, t.baseSha, `${step}.${name}`) });
       if (when === 'after-act') await handlers.act();
@@ -71,6 +47,8 @@ function crashingContext(
     },
   };
 }
+
+const refused = (journal: Journal) => journal.entries().filter((e) => e.event === 'attempt.refused').map((e) => e.data.reason);
 
 function expectCleanJournal(): void {
   const text = journalText(t);
@@ -298,6 +276,25 @@ describe('fix', () => {
     expect((out as { reason: string }).reason).toContain(reason);
   });
 
+  it('takes a fix whose suite is red once and green when repeated, and journals it as flaky', async () => {
+    const commands = redSuite(t, cfg.target.test, 1);
+    cfg.limits.fixAttempts = 1;
+    const out = await fixerWith([(dir) => put(dir, 'lib/a.js', FIXED_SOURCE)]).fixer.fix(stepContext(t.journal, t.task, 'fix', results));
+    expect(out).toMatchObject({ status: 'done', data: { attempts: 1 } });
+    expect(commands.filter((c) => c === cfg.target.test)).toHaveLength(2);
+    const flaky = t.journal.entries().filter((e) => e.event === 'suite.flaky');
+    expect(flaky.map((e) => ({ actor: e.actor, ...e.data }))).toEqual([{ actor: 'fixer', label: t.task.issue.key, tests: ['adds up'], repeats: 1 }]);
+  });
+
+  it('refuses a fix whose suite is red twice and names the failing test in the next prompt', async () => {
+    redSuite(t, cfg.target.test, 2, 'TAP version 13\nnot ok 1 - adds up\nnot ok 2 - halves # SKIP\n');
+    const { tirion, fixer } = fixerWith([(dir) => put(dir, 'lib/a.js', FIXED_SOURCE)]);
+    const out = await fixer.fix(stepContext(t.journal, t.task, 'fix', results));
+    expect(out).toMatchObject({ status: 'done', data: { attempts: 2 } });
+    expect(refused(t.journal)).toEqual(['the test suite fails with the fix (adds up)']);
+    expect(tirion.inputs[1]!.brief).toContain('the test suite fails with the fix (adds up)\n\nFailing tests: adds up\n');
+  });
+
   it('throws when no pin commit was handed over', async () => {
     const { fixer } = fixerWith([]);
     await expect(fixer.fix(stepContext(t.journal, t.task, 'fix', { brief: BRIEF }))).rejects.toThrow('step pin handed over no commit');
@@ -395,5 +392,8 @@ describe('feedbackText', () => {
   it('adds only the last lines of the output', () => {
     expect(feedbackText({ reason: 'it failed' }, 2)).toBe('it failed');
     expect(feedbackText({ reason: 'it failed', output: 'a\nb\nc\n' }, 2)).toBe('it failed\n\nLast lines of the output:\nb\nc');
+    const problem = { reason: 'red (x)', output: 'Failing tests: x\na\nb\nc' };
+    expect(feedbackText(problem, 1)).toBe('red (x)\n\nFailing tests: x\n\nLast lines of the output:\nc');
+    expect(feedbackText({ reason: 'red', output: 'Failing tests: no test named' }, 1)).toBe('red\n\nFailing tests: no test named');
   });
 });

@@ -93,6 +93,7 @@ describe('buildReport', () => {
       '1',
       '2',
       '1',
+      '0',
       t.t('report.values.of', { n: 2, total: 2 }),
       '1',
       t.t('report.values.change', { before: 40, after: 38 }),

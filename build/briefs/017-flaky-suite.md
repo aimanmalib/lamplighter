@@ -1,0 +1,19 @@
+# Brief 017 — a red suite names its tests, and is asked once more
+
+This headless run has NO network. Do not commit, do not touch `docs/`, `build/`, `README.md`, `scripts/`. Write files only with your file tools; in the shell run only the check command at the end. Change nothing beyond this list. Files stay at 400 lines or fewer (`src/facts.ts` has 390), cognitive complexity of each function at 15 or below.
+
+What the second rehearsal showed: the target's suite has tests with a wall-clock limit of 5 seconds. On a busy machine one of 347 tests failed twice, and a fix that changed no behaviour was thrown away. The feedback held only the last 40 lines, so neither Tirion nor the journal knew which test had failed.
+
+1. New `src/suite.ts`. Move `Problem` and `runInTime` there from `src/agents/fixer.ts` (update the imports; no re-export). Add:
+   - `failingTests(output, max = 5)`: names of failed tests, from TAP lines (`not ok 3 - name`, also indented, without a trailing `# …` directive) and spec lines (`✖ name (12.3ms)`, without the duration). Lines `not ok … # TODO` or `# SKIP` do not count. Suites that only contain the failed test may be listed too. No duplicates, each name at most 80 characters, passed through `safeMessage`. Use no regular expression that can backtrack badly.
+   - `runSuite({ config, workspace, journal }, { label, actor, failure })`: runs `config.target.test` with `runInTime`. Green: `{ flaky: 0 }`. Red: it runs the same command again on the same checkout, at most `limits.suiteReruns` times. If a repeat is green, it appends one journal event `suite.flaky` with `{ label, tests, repeats }` and a log line `suite failed once and passed when repeated on the same commit: <names or "no test named">`, and returns `{ flaky: <number of red runs> }`. If every run is red, it returns `{ flaky: 0, problem }`: `reason` is `failure` followed by ` (<names>)` when names are known, `output` starts with the line `Failing tests: …` and then has the output as before.
+2. `feedbackText` in `src/agents/fixer.ts` must keep the line `Failing tests: …` although it cuts the output to its last lines.
+3. `fixCheck` in the Fixer and the loop of the full suite in the Verifier use `runSuite` (actors `fixer` and `verifier`). The Verifier gets the journal in its options; pass it in `src/crew.ts`. `testRuns` green runs are still needed: a red run never counts as one of them. The Verifier's reasons keep their present words before the bracket.
+4. The result of step `verify` gets `flakyRuns` (total red runs that passed when repeated), and the pull request body, only when it is above 0, one more line: `- <n> run(s) of the suite failed and passed when repeated on the same commit.`
+5. Config: `limits.suiteReruns`, an integer of at least 0, required in the schema with the description `How often a red test suite is run again on the same commit before the fix is refused; a green repeat is journalled as flaky.` Value 1 in `lamplighter.config.json`. Update the types and the test configurations.
+6. Morning report: `facts` gets `flakySuites` (number of `suite.flaky` events); a row `flaky` in "The night in numbers" after `undone`, in `locales/en.json` (`Flaky suite runs, repeated`) and `locales/ms.json` (`Suite ujian goyah, diulang`). The Reporter's narrative input may stay as it is.
+7. Tests: `test/suite.test.ts` for `failingTests` (TAP, spec, directives, duplicates, an absolute path) and `runSuite` (green, red then green, red twice, `suiteReruns` 0, a timeout still throws). In the fixer and verifier tests: a suite that is red once no longer refuses a fix; red twice does, and the next prompt names the failing test. Correct existing expectations.
+
+## Done when
+
+Run ONLY `npx tsc --noEmit && npx vitest run test/suite.test.ts test/fixer.test.ts test/verifier.test.ts test/report.test.ts test/facts.test.ts test/config.test.ts`, get it clean, then stop. Report the last lines and anything you could not follow.

@@ -235,7 +235,7 @@ describe('step merge', () => {
     const data = (out as { data: JsonObject }).data;
     expect(data.mergeSha).toMatch(/^[0-9a-f]{40}$/);
     const workspace = { fetchBase: async () => { throw new Error('reached the merged code'); } } as unknown as VerifierOptions['workspace'];
-    const record = createVerifier({ config: cfg, workspace, github: {} as VerifierOptions['github'], sonar: {} as VerifierOptions['sonar'], analyse: async () => { throw new Error('unused'); } }).record;
+    const record = createVerifier({ config: cfg, workspace, github: {} as VerifierOptions['github'], sonar: {} as VerifierOptions['sonar'], analyse: async () => { throw new Error('unused'); }, journal: {} as VerifierOptions['journal'] }).record;
     await expect(record(stepContext(journal, task, 'record', { merge: data }))).rejects.toThrow('reached the merged code');
   });
 

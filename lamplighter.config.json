@@ -96,6 +96,7 @@
     "maxBriefWords": 150,
     "excerptLines": 40,
     "feedbackLines": 40,
+    "suiteReruns": 3,
     "maxReceiptAgeSeconds": 60,
     "maxNarrativeWords": 120
   },

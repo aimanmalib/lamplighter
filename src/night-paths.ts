@@ -1,3 +1,4 @@
+import { mkdirSync, realpathSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { stateRoot, type LamplighterConfig } from './config.js';
 import type { ReportLinks } from './facts.js';
@@ -23,6 +24,16 @@ export function nightDir(config: LamplighterConfig, name: string): string {
   if (!NIGHT_NAME.test(name)) throw new NightNameError('a night name is 1 to 64 of a-z, 0-9 and -, starting with a letter or digit');
   if (name === workspaceFolder || name === TIRION_FOLDER) throw new NightNameError(`the night name ${name} is reserved`);
   return join(stateRoot(config), name);
+}
+
+/**
+ * Tirion's home `<stateRoot>/tirion`, made when missing, as its real path: Tirion's shell sandbox cannot start through
+ * a symbolic link, so a linked folder is resolved here. Throws when the folder cannot be made or resolved.
+ */
+export function tirionHome(config: LamplighterConfig): string {
+  const home = join(stateRoot(config), TIRION_FOLDER);
+  mkdirSync(home, { recursive: true });
+  return realpathSync(home);
 }
 
 export function reportLinks(config: LamplighterConfig): ReportLinks {

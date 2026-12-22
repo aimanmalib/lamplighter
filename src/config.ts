@@ -82,6 +82,8 @@ export interface LamplighterConfig {
     maxBriefWords: number;
     excerptLines: number;
     feedbackLines: number;
+    /** How often a red test suite runs again on the same commit before the fix is refused. */
+    suiteReruns: number;
     /** How old a gate receipt may be when the Gatekeeper merges, in seconds. */
     maxReceiptAgeSeconds: number;
     /** Maximum words of the Reporter's opening summary. */
