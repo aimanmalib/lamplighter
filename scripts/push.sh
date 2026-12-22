@@ -3,6 +3,10 @@
 # Exit 3 means: pushed, but NOT analysed (reason on stderr).
 set -euo pipefail
 
+# Sourced before the cd below, while a relative path to this script still resolves.
+# shellcheck source=scripts/token-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/token-lib.sh"
+
 cd "$(git rev-parse --show-toplevel)"
 
 git push "$@"
@@ -32,18 +36,9 @@ if [[ ! "$token_env" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
 fi
 
 # Load only the token variable from the secrets file, without printing or executing anything.
-if [[ -z "${!token_env:-}" && -n "$secrets_file" && -f "$secrets_file" ]]; then
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    line="${line#export }"
-    if [[ "$line" == "$token_env="* ]]; then
-      value="${line#*=}"
-      value="${value%$'\r'}"
-      if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then
-        value="${value:1:${#value}-2}"
-      fi
-      export "$token_env=$value"
-    fi
-  done <"$secrets_file"
+load_token_from_file "$token_env" "$secrets_file"
+if [[ -n "${!token_env:-}" ]]; then
+  export "${token_env?}"
 fi
 
 if [[ -z "${!token_env:-}" ]]; then
