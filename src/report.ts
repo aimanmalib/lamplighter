@@ -157,6 +157,7 @@ function glance(c: Ctx): Section {
     row('skipped', String(f.skipped.length)),
     row('needsYou', String(f.needsYou.length)),
     row('undone', String(f.undone.length)),
+    row('flaky', String(f.flakySuites)),
     row('drills', c.t('report.values.of', { n: resumed, total: f.drills.length })),
     row('repeated', String(f.repeated)),
     row('issues', issues),

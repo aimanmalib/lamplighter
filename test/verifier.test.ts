@@ -16,6 +16,7 @@ import {
   makeTarget,
   passingRun,
   pinText,
+  redSuite,
   seedTarget,
   stepContext,
   targetConfig,
@@ -119,7 +120,7 @@ function analyser(taskId = 'TASK-1', fail?: string) {
 }
 
 function verifier(github: VerifierOptions['github'], sonar: VerifierOptions['sonar'], analyse = analyser().analyse) {
-  return createVerifier({ config: cfg, workspace: t.workspace, github, sonar, analyse });
+  return createVerifier({ config: cfg, workspace: t.workspace, github, sonar, analyse, journal: t.journal });
 }
 
 function expectCleanJournal(): void {
@@ -166,6 +167,7 @@ describe('verify', () => {
         fetchedAt: '2026-12-23T01:00:00.000Z',
         executedAt: '2026-12-23T00:59:00.000Z',
         testRuns: cfg.limits.testRuns,
+        flakyRuns: 0,
       },
     });
     expect(hub.remote.get('crew/az-issue-1')).toBe(fix);
@@ -175,6 +177,7 @@ describe('verify', () => {
       expect(hub.calls.body).toContain(part);
     }
     expect(hub.calls.body).toContain(`passed ${cfg.limits.testRuns} times`);
+    expect(hub.calls.body).not.toContain('failed and passed when repeated');
     expectCleanJournal();
   });
 
@@ -196,7 +199,8 @@ describe('verify', () => {
   });
 
   it('pushes nothing when the full suite fails', async () => {
-    const { fix, results } = await commits(t, pinText(3, 5), FIXED_SOURCE.replace('n / 2', 'n / 3'));
+    redSuite(t, cfg.target.test, 2, 'AssertionError');
+    const { fix, results } = usual;
     const hub = fakeGitHub();
     const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
     expect(out).toEqual({
@@ -205,6 +209,33 @@ describe('verify', () => {
       reason: `Nothing was pushed: the test suite failed in run 1 of ${cfg.limits.testRuns}.`,
     });
     expect(hub.calls.push).toBe(0);
+  });
+
+  it('pushes a fix whose suite is red once and green when repeated, and says so', async () => {
+    const commands = redSuite(t, cfg.target.test, 1);
+    const { fix, results } = usual;
+    const hub = fakeGitHub();
+    const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
+    expect(out).toMatchObject({ status: 'done', data: { headSha: fix, testRuns: cfg.limits.testRuns, flakyRuns: 1 } });
+    expect(commands.filter((c) => c === cfg.target.test)).toHaveLength(cfg.limits.testRuns + 2); // the coverage command is the same line
+    expect(hub.calls.body).toContain('\n- 1 run(s) of the suite failed and passed when repeated on the same commit.\n');
+    const flaky = t.journal.entries().filter((e) => e.event === 'suite.flaky');
+    expect(flaky.map((e) => ({ actor: e.actor, ...e.data }))).toEqual([{ actor: 'verifier', label: t.task.issue.key, tests: ['adds up'], repeats: 1 }]);
+    expectCleanJournal();
+  });
+
+  it('pushes nothing when the suite is red twice, and names the failing test', async () => {
+    redSuite(t, cfg.target.test, 2, '✖ adds up (3.2ms)\n');
+    const { fix, results } = usual;
+    const hub = fakeGitHub();
+    const out = await verifier(hub.github, fakeSonar(fix)).verify(stepContext(t.journal, t.task, 'verify', results));
+    expect(out).toEqual({
+      status: 'stop',
+      outcome: 'needs-you',
+      reason: `Nothing was pushed: the test suite failed in run 1 of ${cfg.limits.testRuns} (adds up).`,
+    });
+    expect(hub.calls.push).toBe(0);
+    expect(t.journal.entries().filter((e) => e.event === 'suite.flaky')).toEqual([]);
   });
 
   it('pushes nothing when the fix commit breaks the diff rules', async () => {

@@ -15,7 +15,7 @@ import { runCommand } from './exec.js';
 import { GitHub } from './github.js';
 import { Journal, type JournalEntry, type JsonObject } from './journal.js';
 import { askAgent, type AskAgent } from './llm.js';
-import { nightDir, reportLinks, TIRION_FOLDER } from './night-paths.js';
+import { nightDir, reportLinks, tirionHome } from './night-paths.js';
 import { nightDeadline } from './night-state.js';
 import { runNight } from './night.js';
 import { REPORT_BASE, writeReport } from './report-files.js';
@@ -112,11 +112,11 @@ export function buildCrew(ctx: CrewContext): Crew {
       timeoutMs: sonarConfig.scanTimeoutSeconds * 1000,
       scope,
     });
-  const tirion = new TirionFixer({ config, tirionHome: join(root, TIRION_FOLDER), secrets, journal, now: ctx.now });
+  const tirion = new TirionFixer({ config, tirionHome: tirionHome(config), secrets, journal, now: ctx.now });
   const ask: AskAgent = (input) => askAgent({ ...input, apiKey: secrets.modelKey });
   const scout = createScout({ config, sonar, github });
   const fixer = createFixer({ config, workspace, tirion, journal });
-  const verifier = createVerifier({ config, workspace, github, sonar, analyse });
+  const verifier = createVerifier({ config, workspace, github, sonar, analyse, journal });
   const gatekeeper = createGatekeeper({ config, github, sonar, journal, now: ctx.now });
   const planner = createPlanner({ config, workspace, ask, journal });
   const report = createReporter({ config, journal, sonar, ask, links: reportLinks(config) });

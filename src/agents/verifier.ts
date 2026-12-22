@@ -1,13 +1,14 @@
 import type { LamplighterConfig } from '../config.js';
 import type { GitHub, PullRequest } from '../github.js';
 import { fillPin, pinFileFor } from '../guards.js';
-import type { JsonObject } from '../journal.js';
+import type { Journal, JsonObject } from '../journal.js';
 import { SHA40 } from '../json.js';
 import { reportedTask, type AnalysisResult, type AnalysisScope } from '../scanner.js';
 import type { SonarClient } from '../sonar.js';
 import type { StepContext, StepHandler, StepOutcome } from '../steps.js';
+import { runInTime, runSuite, type Problem } from '../suite.js';
 import type { Workspace } from '../workspace.js';
-import { fixDiffProblem, handedCommit, issueRange, pinCheck, runInTime, type CheckWorkspace, type Problem } from './fixer.js';
+import { fixDiffProblem, handedCommit, issueRange, pinCheck, type CheckWorkspace } from './fixer.js';
 
 export interface VerifierOptions {
   config: LamplighterConfig;
@@ -16,6 +17,13 @@ export interface VerifierOptions {
   sonar: Pick<SonarClient, 'receipt' | 'gate' | 'pullRequest' | 'openIssues' | 'issue' | 'waitForTask'>;
   /** `runAnalysis` with everything but the scope bound. */
   analyse: (scope: AnalysisScope) => Promise<AnalysisResult>;
+  journal: Pick<Journal, 'append' | 'logLine'>;
+}
+
+/** The first failed check, and the red suite runs that passed when repeated. */
+interface Checked {
+  problem?: Problem;
+  flakyRuns: number;
 }
 
 interface Opened {
@@ -37,23 +45,35 @@ async function command(opts: VerifierOptions, line: string, name: string, failur
   return result.ok ? undefined : { reason: failure };
 }
 
-/** Every check before a push, from the two commit ids alone; the first failure, or `undefined`. */
-async function checkCommits(opts: VerifierOptions, ctx: StepContext, pin: string, fix: string): Promise<Problem | undefined> {
+/** `limits.testRuns` green runs of the full suite; a red run that passed when repeated is flaky, not one of them. */
+async function suiteRuns(opts: VerifierOptions, ctx: StepContext): Promise<Checked> {
+  const runs = opts.config.limits.testRuns;
+  let flakyRuns = 0;
+  for (let run = 1; run <= runs; run++) {
+    const failure = `the test suite failed in run ${run} of ${runs}`;
+    const result = await runSuite(opts, { label: ctx.task.issue.key, actor: 'verifier', failure });
+    flakyRuns += result.flaky;
+    if (result.problem !== undefined) return { problem: { reason: result.problem.reason }, flakyRuns };
+  }
+  return { flakyRuns };
+}
+
+/** Every check before a push, from the two commit ids alone; the first failure, if any. */
+async function checkCommits(opts: VerifierOptions, ctx: StepContext, pin: string, fix: string): Promise<Checked> {
   const { config, workspace } = opts;
   const { issue } = ctx.task;
   const pinProblem = await pinCheck(opts, ctx.task, pin);
-  if (pinProblem !== undefined) return { reason: `the pin commit fails its check again: ${pinProblem.reason}` };
+  if (pinProblem !== undefined) return { problem: { reason: `the pin commit fails its check again: ${pinProblem.reason}` }, flakyRuns: 0 };
   const fixProblem = await fixDiffProblem(opts, issue, pin, fix);
-  if (fixProblem !== undefined) return { reason: `the fix commit fails its check again: ${fixProblem.reason}` };
+  if (fixProblem !== undefined) return { problem: { reason: `the fix commit fails its check again: ${fixProblem.reason}` }, flakyRuns: 0 };
   await workspace.checkout(fix);
   const pinTest = fillPin(config.target.pinTest, pinFileFor(config, issue));
   const pinFailed = await command(opts, pinTest, 'the pin test', 'the pin test fails on the fixed code');
-  if (pinFailed !== undefined) return pinFailed;
-  for (let run = 1; run <= config.limits.testRuns; run++) {
-    const failed = await command(opts, config.target.test, 'the test suite', `the test suite failed in run ${run} of ${config.limits.testRuns}`);
-    if (failed !== undefined) return failed;
-  }
-  return command(opts, config.target.coverage, 'the coverage run', 'the coverage run fails on the fixed code');
+  if (pinFailed !== undefined) return { problem: pinFailed, flakyRuns: 0 };
+  const suite = await suiteRuns(opts, ctx);
+  if (suite.problem !== undefined) return suite;
+  const problem = await command(opts, config.target.coverage, 'the coverage run', 'the coverage run fails on the fixed code');
+  return { problem, flakyRuns: suite.flakyRuns };
 }
 
 function sessionsOf(ctx: StepContext): string {
@@ -65,7 +85,7 @@ function sessionsOf(ctx: StepContext): string {
   return sessions.length === 0 ? 'not reported' : sessions.join(', ');
 }
 
-export function pullRequestBody(config: LamplighterConfig, ctx: StepContext): string {
+export function pullRequestBody(config: LamplighterConfig, ctx: StepContext, flakyRuns = 0): string {
   const { issue } = ctx.task;
   const range = issueRange(issue);
   const brief = ctx.results.brief?.brief;
@@ -87,6 +107,7 @@ export function pullRequestBody(config: LamplighterConfig, ctx: StepContext): st
     '- The pin test is a separate commit; run alone, it passes on the old code and executes every line of the range.',
     '- The fix touches the issue\'s lines, stays inside the diff limits and adds no suppression comment.',
     `- The pin test passes on the new code; the full suite passed ${runs} times; the coverage run passed.`,
+    ...(flakyRuns > 0 ? [`- ${flakyRuns} run(s) of the suite failed and passed when repeated on the same commit.`] : []),
     '',
     'Opened by Lamplighter.',
   ].join('\n');
@@ -96,7 +117,7 @@ function toOpened(pr: PullRequest): Opened {
   return { number: pr.number, url: pr.url, headSha: pr.headSha };
 }
 
-async function pushAndOpen(opts: VerifierOptions, ctx: StepContext, branch: string, fix: string): Promise<Opened> {
+async function pushAndOpen(opts: VerifierOptions, ctx: StepContext, branch: string, fix: string, flakyRuns: number): Promise<Opened> {
   const { config, workspace, github } = opts;
   const { issue } = ctx.task;
   await ctx.effect<JsonObject>('push', {
@@ -110,7 +131,7 @@ async function pushAndOpen(opts: VerifierOptions, ctx: StepContext, branch: stri
   return ctx.effect<Opened>('pull-request', {
     act: async () => {
       const title = `Fix ${issue.rule} in ${issue.file}`;
-      return toOpened(await github.ensurePullRequest({ branch, title, body: pullRequestBody(config, ctx) }));
+      return toOpened(await github.ensurePullRequest({ branch, title, body: pullRequestBody(config, ctx, flakyRuns) }));
     },
     reconcile: async () => {
       const found = await github.findPullRequest(branch);
@@ -150,11 +171,11 @@ async function verify(opts: VerifierOptions, ctx: StepContext): Promise<StepOutc
   const { config, workspace, github, sonar } = opts;
   const pin = handedCommit(ctx, 'pin');
   const fix = handedCommit(ctx, 'fix');
-  const problem = await checkCommits(opts, ctx, pin, fix);
+  const { problem, flakyRuns } = await checkCommits(opts, ctx, pin, fix);
   if (problem !== undefined) return needsYou(`Nothing was pushed: ${problem.reason}.`);
   await workspace.checkout(fix);
   const branch = github.branchName(ctx.task.issue.key);
-  const pr = await pushAndOpen(opts, ctx, branch, fix);
+  const pr = await pushAndOpen(opts, ctx, branch, fix, flakyRuns);
   const handOver: JsonObject = { pullRequest: pr.number, url: pr.url };
   if (pr.headSha !== fix) return needsYou(`The head of pull request ${pr.number} is ${short(pr.headSha)}, not the fix commit.`, handOver);
   const key = String(pr.number);
@@ -178,6 +199,7 @@ async function verify(opts: VerifierOptions, ctx: StepContext): Promise<StepOutc
     fetchedAt: receipt.fetchedAt,
     executedAt: receipt.executedAt,
     testRuns: config.limits.testRuns,
+    flakyRuns,
   };
   return { status: 'done', data };
 }

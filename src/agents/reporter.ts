@@ -32,10 +32,15 @@ export const REPORTER_SCHEMA: JsonObject = {
   additionalProperties: false,
 };
 
+/** The length the model aims for: well below the limit, because a model cannot count words exactly. */
+function targetWords(maxWords: number): number {
+  return Math.max(1, Math.floor(maxWords * 0.6));
+}
+
 export function reporterInstructions(maxWords: number, locale: LamplighterConfig['locale']): string {
   return [
     'You write the opening of a morning report for the maintainer of a repository, after a night in which a crew of agents fixed SonarQube issues.',
-    `Write at most ${maxWords} words in ${LANGUAGES[locale]}, in plain sentences: no headings, no lists, no Markdown, no links.`,
+    `Write about ${targetWords(maxWords)} words in ${LANGUAGES[locale]} and never more than ${maxWords}, in plain sentences: no headings, no lists, no Markdown, no links.`,
     'Say first what got done, then what went wrong and what waits for a person. Never make it sound better than the facts.',
     'One dry, friendly touch of humour is welcome; never about a person.',
     'Use only the facts in the JSON of the user turn. Write every number as digits exactly as given; calculate nothing,',
@@ -121,7 +126,7 @@ export function createReporter(opts: ReporterOptions): () => Promise<void> {
     const input = narrativeInput(nightFacts(beforeAsking(opts.journal.entries()), opts.links));
     let answer = await askOnce(opts, 1, input);
     if (answer.text === null) {
-      const note = `Your first answer was unusable: ${answer.problem ?? 'no reason given'}. Answer again with one JSON object {"text": string}.`;
+      const note = `Your first answer was unusable: ${answer.problem ?? 'no reason given'}. Answer again with one JSON object {"text": string}. Write at most ${targetWords(opts.config.limits.maxNarrativeWords)} words.`;
       answer = await askOnce(opts, 2, input, note);
     }
     opts.journal.append(ACTOR, 'report.narrative', {

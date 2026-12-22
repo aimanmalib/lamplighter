@@ -146,6 +146,9 @@ describe('loadConfig', () => {
     ['fractional maxBriefWords', (c) => (c.limits.maxBriefWords = 1.5), '/limits/maxBriefWords'],
     ['missing excerptLines', (c) => delete c.limits.excerptLines, '/limits/excerptLines: is required'],
     ['zero feedbackLines', (c) => (c.limits.feedbackLines = 0), '/limits/feedbackLines'],
+    ['negative suiteReruns', (c) => (c.limits.suiteReruns = -1), '/limits/suiteReruns'],
+    ['fractional suiteReruns', (c) => (c.limits.suiteReruns = 0.5), '/limits/suiteReruns'],
+    ['missing suiteReruns', (c) => delete c.limits.suiteReruns, '/limits/suiteReruns: is required'],
     ['maxReceiptAgeSeconds 61', (c) => (c.limits.maxReceiptAgeSeconds = 61), '/limits/maxReceiptAgeSeconds'],
     ['zero maxReceiptAgeSeconds', (c) => (c.limits.maxReceiptAgeSeconds = 0), '/limits/maxReceiptAgeSeconds'],
     ['missing maxReceiptAgeSeconds', (c) => delete c.limits.maxReceiptAgeSeconds, '/limits/maxReceiptAgeSeconds: is required'],
@@ -211,10 +214,17 @@ describe('loadConfig', () => {
       p.github?.properties?.committer,
       p.github?.properties?.committer?.properties?.name,
       p.github?.properties?.committer?.properties?.email,
-      ...['maxPinLines', 'maxBriefWords', 'excerptLines', 'feedbackLines', 'maxReceiptAgeSeconds', 'maxNarrativeWords'].map((k) => p.limits?.properties?.[k]),
+      ...['maxPinLines', 'maxBriefWords', 'excerptLines', 'feedbackLines', 'suiteReruns', 'maxReceiptAgeSeconds', 'maxNarrativeWords'].map((k) => p.limits?.properties?.[k]),
       p.paths?.properties?.workspace,
     ];
     for (const field of fields) expect(field?.description).toMatch(/\w/);
+  });
+
+  it('accepts zero suiteReruns and ships with repeats', () => {
+    const c = clone();
+    expect(c.limits.suiteReruns).toBeGreaterThan(0);
+    c.limits.suiteReruns = 0;
+    expect(validateConfig(c)).toEqual([]);
   });
 
   it('accepts the edges of plug and ledger and describes their fields', () => {

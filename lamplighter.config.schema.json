@@ -219,6 +219,7 @@
         "maxBriefWords",
         "excerptLines",
         "feedbackLines",
+        "suiteReruns",
         "maxReceiptAgeSeconds",
         "maxNarrativeWords"
       ],
@@ -232,6 +233,11 @@
         "maxBriefWords": { "$ref": "#/$defs/positiveInteger", "description": "Maximum words of the Planner's brief for one issue." },
         "excerptLines": { "$ref": "#/$defs/positiveInteger", "description": "Lines of source around the issue shown to the Fixer." },
         "feedbackLines": { "$ref": "#/$defs/positiveInteger", "description": "Last lines of a failed command's output passed back to the Fixer." },
+        "suiteReruns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How often a red test suite is run again on the same commit before the fix is refused; a green repeat is journalled as flaky."
+        },
         "maxReceiptAgeSeconds": {
           "type": "integer",
           "minimum": 1,

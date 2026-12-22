@@ -104,7 +104,7 @@ export function targetConfig(): LamplighterConfig {
     pinTest: 'node {pinFile}',
     pinCoverage: 'node tools/cover.mjs {pinFile}',
   };
-  cfg.limits = { ...cfg.limits, maxChangedLines: 10, maxChangedFiles: 2, testRuns: 2, pinAttempts: 2, fixAttempts: 2, maxPinLines: 40, feedbackLines: 5 };
+  cfg.limits = { ...cfg.limits, maxChangedLines: 10, maxChangedFiles: 2, testRuns: 2, pinAttempts: 2, fixAttempts: 2, maxPinLines: 40, feedbackLines: 5, suiteReruns: 1 };
   cfg.night = { ...cfg.night, maxUsd: 10, maxUsdPerTask: 2 };
   cfg.paths = { ...cfg.paths, workspace: 'ws' };
   return cfg;
@@ -265,6 +265,22 @@ export function timeOutOnce(target: Target, command: string): string[] {
     return heads.length === 1 ? { ok: false, output: '', timedOut: true } : wrapped(line, secrets);
   };
   return heads;
+}
+
+/**
+ * Like `passingRun`, but the first `times` calls of `command` are red with `output`. Returns the commands it was given.
+ */
+export function redSuite(target: Target, command: string, times: number, output = 'not ok 1 - adds up\n'): string[] {
+  const commands = passingRun(target);
+  const green = target.workspace.run.bind(target.workspace);
+  let red = 0;
+  target.workspace.run = async (line, secrets) => {
+    if (line !== command || red >= times) return green(line, secrets);
+    red += 1;
+    commands.push(line);
+    return { ok: false, output, timedOut: false };
+  };
+  return commands;
 }
 
 /** A step context as `runTask` builds it, on `journal`. */

@@ -1,11 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EXIT_OK, EXIT_RESTART, EXIT_USAGE } from './cli-shared.js';
-import { assertReadyForNight, ConfigError, inState, stateRoot, type LamplighterConfig } from './config.js';
-import { baseEnv, runCommand, type Exec } from './exec.js';
+import { assertReadyForNight, ConfigError, inState, type LamplighterConfig } from './config.js';
+import { baseEnv, runCommand, type Exec, type ExecResult } from './exec.js';
 import { GitHub } from './github.js';
-import { TIRION_FOLDER } from './night-paths.js';
+import { integerField, isRecord, parseJson, recordField } from './json.js';
+import { tirionHome as makeTirionHome } from './night-paths.js';
 import { readSecret } from './secrets.js';
 import { SonarClient, type Scope } from './sonar.js';
 import { safeMessage } from './steps.js';
@@ -37,7 +38,15 @@ interface Outcome {
   text: string;
 }
 
-export const READY_PROMPT = 'Reply with the single word ready. Use no tool.';
+/** Tirion's home as its real path, or why it could not be made. */
+type Home = string | { reason: string };
+
+export const READY_PROMPT =
+  'Run exactly this command once with your shell tool: node --test ready.test.mjs. Then reply with the single word ready.';
+
+/** The file the model check's command runs: one `node:test` test with an empty body. */
+export const READY_TEST_FILE = 'ready.test.mjs';
+const READY_TEST_SOURCE = "import { test } from 'node:test';\n\ntest('ready', () => {});\n";
 
 const pass = (text: string): Outcome => ({ ok: true, text });
 const fail = (what: string, reason: string): Outcome => ({ ok: false, text: `${what}: ${reason}` });
@@ -143,11 +152,21 @@ async function githubCheck(deps: ReadyDeps, exec: Exec, cwd: string): Promise<Ou
   }
 }
 
-async function mcpCheck(deps: ReadyDeps, exec: Exec, tirionHome: string, token: string | undefined): Promise<Outcome> {
+function findHome(config: LamplighterConfig): Home {
+  try {
+    return makeTirionHome(config);
+  } catch (error) {
+    return { reason: safeMessage(error) };
+  }
+}
+
+async function mcpCheck(deps: ReadyDeps, exec: Exec, home: Home, token: string | undefined): Promise<Outcome> {
   const { config } = deps;
   const env = deps.env ?? process.env;
   const what = `Tirion's SonarQube server ${config.sonar.mcp.name}`;
   if (token === undefined) return fail(what, `needs ${config.sonar.tokenEnv}`);
+  if (typeof home !== 'string') return fail(what, home.reason);
+  const tirionHome = home;
   let stderr = '';
   const recording: Exec = async (command, args, opts) => {
     const result = await exec(command, args, opts);
@@ -155,7 +174,6 @@ async function mcpCheck(deps: ReadyDeps, exec: Exec, tirionHome: string, token: 
     return result;
   };
   try {
-    mkdirSync(tirionHome, { recursive: true });
     const first = await checkMcp({ config, tirionHome, env, sonarToken: token, exec });
     if (first.ok) return pass(what);
     const add = await exec(config.tirion.command, mcpAddArgs(config), {
@@ -174,23 +192,45 @@ async function mcpCheck(deps: ReadyDeps, exec: Exec, tirionHome: string, token: 
   }
 }
 
-async function modelCheck(deps: ReadyDeps, exec: Exec, tirionHome: string, secrets: Secrets): Promise<Outcome> {
+/** `tools.successes` and `tools.errors` of a `result-json` document, or `undefined` when it holds no such counts. */
+function toolCounts(stdout: string): { successes: number; errors: number } | undefined {
+  const doc = parseJson(stdout.trim());
+  const tools = isRecord(doc) ? recordField(doc, 'tools') : undefined;
+  if (tools === undefined) return undefined;
+  const successes = integerField(tools, 'successes');
+  const errors = integerField(tools, 'errors');
+  return successes === undefined || errors === undefined ? undefined : { successes, errors };
+}
+
+/** Passes a model run that exited 0 in time after at least one successful tool call and no failed one. */
+function modelVerdict(what: string, result: ExecResult, home: string | undefined): Outcome {
+  if (result.timedOut || result.code !== 0) {
+    const how = result.timedOut ? 'timed out' : `tirion exited ${result.code ?? result.signal ?? 'unknown'}`;
+    return fail(what, how + stderrHint(result.stderr, home));
+  }
+  const counts = toolCounts(result.stdout);
+  if (counts === undefined) return fail(what, 'it gave no readable result');
+  if (counts.successes >= 1 && counts.errors === 0) return pass(what);
+  return fail(what, `its shell tool did not run a command (${counts.successes} successes, ${counts.errors} errors)`);
+}
+
+async function modelCheck(deps: ReadyDeps, exec: Exec, home: Home, secrets: Secrets): Promise<Outcome> {
   const { config } = deps;
-  const what = `Tirion's model ${config.models.tirion.provider}:${config.models.tirion.model} answers`;
+  const what = `Tirion's model ${config.models.tirion.provider}:${config.models.tirion.model} answers and runs a command`;
   const { modelKey, sonarToken } = secrets;
   if (modelKey === undefined || sonarToken === undefined) return fail(what, 'needs both secrets');
+  if (typeof home !== 'string') return fail(what, home.reason);
+  const tirionHome = home;
   const folder = mkdtempSync(join(deps.tmpRoot ?? tmpdir(), 'lamplighter-ready-'));
   try {
-    mkdirSync(tirionHome, { recursive: true });
+    writeFileSync(join(folder, READY_TEST_FILE), READY_TEST_SOURCE);
     const result = await exec(config.tirion.command, tirionArgs(config, READY_PROMPT, folder, 'result-json'), {
       cwd: folder,
       env: tirionEnv(config, tirionHome, { modelKey, sonarToken }, deps.env ?? process.env),
       timeoutMs: (config.tirion.timeoutSeconds + config.tirion.killGraceSeconds) * 1000,
       secrets: [modelKey, sonarToken],
     });
-    if (result.code === 0 && !result.timedOut) return pass(what);
-    const how = result.timedOut ? 'timed out' : `tirion exited ${result.code ?? result.signal ?? 'unknown'}`;
-    return fail(what, how + stderrHint(result.stderr, (deps.env ?? process.env).HOME));
+    return modelVerdict(what, result, (deps.env ?? process.env).HOME);
   } catch (error) {
     return fail(what, safeMessage(error));
   } finally {
@@ -205,7 +245,7 @@ async function modelCheck(deps: ReadyDeps, exec: Exec, tirionHome: string, secre
 export async function runReady(deps: ReadyDeps): Promise<number> {
   const { config } = deps;
   const exec = deps.exec ?? runCommand;
-  const tirionHome = join(stateRoot(config), TIRION_FOLDER);
+  const tirionHome = findHome(config);
   const configured = configCheck(config);
   const { secrets, missing } = readSecrets(config, deps.env ?? process.env);
   const outcomes: Outcome[] = [configured, secretsCheck(config, missing)];
