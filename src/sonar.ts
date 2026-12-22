@@ -123,7 +123,8 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 export class SonarClient {
   private readonly host: string;
   private readonly project: string;
-  private readonly auth: string;
+  /** `undefined` for an empty token: no `Authorization` header, as for a public project. */
+  private readonly auth: string | undefined;
   private readonly fetchFn: typeof globalThis.fetch;
   private readonly now: () => Date;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -134,7 +135,7 @@ export class SonarClient {
     this.host = opts.host.endsWith('/') ? opts.host : `${opts.host}/`;
     this.project = opts.project;
     const credentials = Buffer.from(`${opts.token}:`, 'utf8').toString('base64');
-    this.auth = `Basic ${credentials}`;
+    this.auth = opts.token === '' ? undefined : `Basic ${credentials}`;
     this.requestTimeoutMs = opts.requestTimeoutMs;
     this.fetchFn = opts.fetch ?? globalThis.fetch;
     this.now = opts.now ?? (() => new Date());
@@ -168,7 +169,8 @@ export class SonarClient {
     };
     let response: Response;
     try {
-      const headers = { Authorization: this.auth, Accept: 'application/json' };
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (this.auth !== undefined) headers.Authorization = this.auth;
       response = await untilAborted(this.fetchFn(url, { method: 'GET', headers, signal }), signal);
     } catch {
       return lost();

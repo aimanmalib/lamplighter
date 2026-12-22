@@ -5,7 +5,7 @@
   "description": "Values the Lamplighter night run reads at start-up. Everything that may change lives here, not in code.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["target", "sonar", "github", "tirion", "night", "rules", "limits", "models", "drills", "paths", "stopFile", "locale", "timeZone"],
+  "required": ["target", "sonar", "github", "tirion", "night", "rules", "limits", "models", "drills", "plug", "ledger", "paths", "stopFile", "locale", "timeZone"],
   "$defs": {
     "relativePath": {
       "type": "string",
@@ -266,11 +266,42 @@
       "type": "object",
       "description": "Crash drills: the run pulls its own plug to prove it resumes.",
       "additionalProperties": false,
-      "required": ["enabled", "count", "seed"],
+      "required": ["enabled", "count", "seed", "waitForStepSeconds", "minStepSeconds"],
       "properties": {
         "enabled": { "type": "boolean", "description": "Whether drills run during the night." },
         "count": { "$ref": "#/$defs/positiveInteger", "description": "Number of drills per night." },
-        "seed": { "$ref": "#/$defs/positiveInteger", "description": "Seed for choosing drill moments reproducibly." }
+        "seed": { "$ref": "#/$defs/positiveInteger", "description": "Seed for choosing drill moments reproducibly." },
+        "waitForStepSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1800,
+          "description": "How long a due drill waits for a step to be in progress before it pulls the plug anyway, in seconds."
+        },
+        "minStepSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "How long that step must have been running before the drill pulls the plug, in seconds."
+        }
+      }
+    },
+    "plug": {
+      "type": "object",
+      "description": "npm run plug: a rehearsal night, offline and without a token, whose plug is pulled from outside.",
+      "additionalProperties": false,
+      "required": ["stepMs", "step"],
+      "properties": {
+        "stepMs": { "type": "integer", "minimum": 1, "maximum": 10000, "description": "Milliseconds each step of the rehearsal crew waits before it lands its side effect." },
+        "step": { "type": "integer", "minimum": 1, "maximum": 6, "description": "The step (1 to 6) in which the plug is pulled first; --step overrides it." }
+      }
+    },
+    "ledger": {
+      "type": "object",
+      "description": "npm run ledger: how much of src/ Tirion wrote, from git blame.",
+      "additionalProperties": false,
+      "required": ["minTirionShare"],
+      "properties": {
+        "minTirionShare": { "type": "number", "minimum": 0, "maximum": 1, "description": "Lowest share (0 to 1) of the lines below src/ written in Tirion sessions for the ledger to pass." }
       }
     },
     "paths": {

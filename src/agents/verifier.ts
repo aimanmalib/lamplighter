@@ -7,7 +7,7 @@ import { reportedTask, type AnalysisResult, type AnalysisScope } from '../scanne
 import type { SonarClient } from '../sonar.js';
 import type { StepContext, StepHandler, StepOutcome } from '../steps.js';
 import type { Workspace } from '../workspace.js';
-import { fixDiffProblem, handedCommit, issueRange, pinCheck, type CheckWorkspace, type Problem } from './fixer.js';
+import { fixDiffProblem, handedCommit, issueRange, pinCheck, runInTime, type CheckWorkspace, type Problem } from './fixer.js';
 
 export interface VerifierOptions {
   config: LamplighterConfig;
@@ -32,8 +32,8 @@ function short(sha: string): string {
   return sha.slice(0, 12);
 }
 
-async function command(workspace: CheckWorkspace, line: string, failure: string): Promise<Problem | undefined> {
-  const result = await workspace.run(line);
+async function command(opts: VerifierOptions, line: string, name: string, failure: string): Promise<Problem | undefined> {
+  const result = await runInTime(opts, line, name);
   return result.ok ? undefined : { reason: failure };
 }
 
@@ -47,13 +47,13 @@ async function checkCommits(opts: VerifierOptions, ctx: StepContext, pin: string
   if (fixProblem !== undefined) return { reason: `the fix commit fails its check again: ${fixProblem.reason}` };
   await workspace.checkout(fix);
   const pinTest = fillPin(config.target.pinTest, pinFileFor(config, issue));
-  const pinFailed = await command(workspace, pinTest, 'the pin test fails on the fixed code');
+  const pinFailed = await command(opts, pinTest, 'the pin test', 'the pin test fails on the fixed code');
   if (pinFailed !== undefined) return pinFailed;
   for (let run = 1; run <= config.limits.testRuns; run++) {
-    const failed = await command(workspace, config.target.test, `the test suite failed in run ${run} of ${config.limits.testRuns}`);
+    const failed = await command(opts, config.target.test, 'the test suite', `the test suite failed in run ${run} of ${config.limits.testRuns}`);
     if (failed !== undefined) return failed;
   }
-  return command(workspace, config.target.coverage, 'the coverage run fails on the fixed code');
+  return command(opts, config.target.coverage, 'the coverage run', 'the coverage run fails on the fixed code');
 }
 
 function sessionsOf(ctx: StepContext): string {
@@ -189,7 +189,7 @@ async function record(opts: VerifierOptions, ctx: StepContext): Promise<StepOutc
   const base = { branch: config.target.baseBranch };
   await workspace.fetchBase();
   await workspace.checkout(mergeSha);
-  const coverage = await workspace.run(config.target.coverage);
+  const coverage = await runInTime(opts, config.target.coverage, 'the coverage run');
   if (!coverage.ok) return needsYou('Merged, but the coverage run fails on the merged code.');
   const { taskId } = await analysisEffect(opts, ctx, base, async () => true);
   await sonar.waitForTask(taskId);

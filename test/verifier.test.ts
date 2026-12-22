@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createVerifier, type VerifierOptions } from '../src/agents/verifier.js';
 import type { LamplighterConfig } from '../src/config.js';
 import type { PullRequest } from '../src/github.js';
-import { pinFileFor } from '../src/guards.js';
+import { fillPin, pinFileFor } from '../src/guards.js';
 import { Journal, type JsonObject } from '../src/journal.js';
 import type { AnalysisScope } from '../src/scanner.js';
 import type { GateReceipt, IssueState, SonarIssue } from '../src/sonar.js';
@@ -19,6 +19,7 @@ import {
   seedTarget,
   stepContext,
   targetConfig,
+  timeOutOnce,
   TOKEN,
   type Seed,
   type Target,
@@ -281,6 +282,26 @@ describe('verify', () => {
     expect(hub.calls).toMatchObject({ push: 1, create: 1 });
     expectCleanJournal();
   });
+
+  const slow: Array<[string, (c: LamplighterConfig) => string]> = [
+    ['the pin test', (c) => fillPin(c.target.pinTest, pinFile)],
+    ['the test suite', (c) => c.target.test],
+    ['the coverage run', (c) => c.target.coverage],
+  ];
+
+  it.each(slow)('throws when %s runs out of time; a new process checks the same commit and pushes', async (name, commandOf) => {
+    passingRun(t);
+    cfg.target.coverage = 'node test/a.test.mjs --coverage';
+    const { fix, results } = usual;
+    const heads = timeOutOnce(t, commandOf(cfg));
+    const hub = fakeGitHub();
+    const run = (journal: Journal) => verifier(hub.github, fakeSonar(fix)).verify(stepContext(journal, t.task, 'verify', results));
+    await expect(run(t.journal)).rejects.toThrow(`${name} did not finish within ${cfg.target.commandTimeoutSeconds} s`);
+    expect(hub.calls.push).toBe(0);
+    expect(await run(Journal.open(t.journalDir))).toMatchObject({ status: 'done', data: { headSha: fix } });
+    expect(heads.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(heads)).toEqual(new Set([fix]));
+  });
 });
 
 describe('record', () => {
@@ -312,6 +333,21 @@ describe('record', () => {
   it('does not count an absent issue key as fixed', async () => {
     const out = await verifier(fakeGitHub().github, fakeSonar(t.baseSha)).record(stepContext(t.journal, t.task, 'record', recordResults()));
     expect(out).toEqual({ status: 'stop', outcome: 'needs-you', reason: 'merged, but SonarQube still lists the issue' });
+  });
+
+  it('throws when the coverage run runs out of time, and the retry records', async () => {
+    const heads = timeOutOnce(t, cfg.target.coverage);
+    const sonar = fakeSonar(t.baseSha, { issue: async () => closed });
+    const run = () => verifier(fakeGitHub().github, sonar).record(stepContext(t.journal, t.task, 'record', recordResults()));
+    await expect(run()).rejects.toThrow(`the coverage run did not finish within ${cfg.target.commandTimeoutSeconds} s`);
+    expect(await run()).toMatchObject({ status: 'done', data: { fixed: true } });
+    expect(heads).toEqual([t.baseSha, t.baseSha]);
+  });
+
+  it('stops when the coverage run really fails on the merged code', async () => {
+    t.workspace.run = async () => ({ ok: false, output: 'boom', timedOut: false });
+    const out = await verifier(fakeGitHub().github, fakeSonar(t.baseSha)).record(stepContext(t.journal, t.task, 'record', recordResults()));
+    expect(out).toEqual({ status: 'stop', outcome: 'needs-you', reason: 'Merged, but the coverage run fails on the merged code.' });
   });
 
   it('throws without a merge commit', async () => {

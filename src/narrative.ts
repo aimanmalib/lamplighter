@@ -1,6 +1,11 @@
-import { countWords } from './agents/planner.js';
 import { compareCodeUnits, findAbsolutePath, type JsonObject } from './journal.js';
 import type { NightFacts } from './facts.js';
+
+/** Words separated by white space. */
+export function countWords(text: string): number {
+  const words = text.trim().split(/\s+/);
+  return words[0] === '' ? 0 : words.length;
+}
 
 const MAX_REASONS = 5;
 

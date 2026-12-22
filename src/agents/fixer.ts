@@ -9,7 +9,7 @@ import { coversRange, normalizeLcovPath, parseLcov, type Lcov, type LineRange } 
 import type { SonarIssue } from '../sonar.js';
 import { safeMessage, type StepContext, type StepHandler, type StepOutcome, type Task } from '../steps.js';
 import type { TirionResult, TirionRunInput } from '../tirion.js';
-import type { Workspace } from '../workspace.js';
+import type { CommandResult, Workspace } from '../workspace.js';
 
 export type CheckWorkspace = Pick<
   Workspace,
@@ -69,8 +69,18 @@ function relativeLcov(lcov: Lcov, dir: string): Lcov {
   return out;
 }
 
-async function runCommand(workspace: CheckWorkspace, command: string, failure: string): Promise<Problem | undefined> {
-  const result = await workspace.run(command);
+/**
+ * Runs one of the target's commands, called `name` in the error. A run that ran out of time says nothing about the
+ * code: it throws, so the step fails and is retried instead of refusing an attempt.
+ */
+export async function runInTime(opts: CheckOptions, command: string, name: string): Promise<CommandResult> {
+  const result = await opts.workspace.run(command);
+  if (result.timedOut) throw new Error(`${name} did not finish within ${opts.config.target.commandTimeoutSeconds} s`);
+  return result;
+}
+
+async function runCommand(opts: CheckOptions, command: string, name: string, failure: string): Promise<Problem | undefined> {
+  const result = await runInTime(opts, command, name);
   return result.ok ? undefined : { reason: failure, output: result.output };
 }
 
@@ -80,7 +90,8 @@ export async function pinCoverageProblem(opts: CheckOptions, issue: SonarIssue, 
   const pinFile = pinFileFor(config, issue);
   await workspace.checkout(commit);
   workspace.remove(config.target.lcov);
-  const failed = await runCommand(workspace, fillPin(config.target.pinCoverage, pinFile), `the pin test fails on the ${codeName} code`);
+  const command = fillPin(config.target.pinCoverage, pinFile);
+  const failed = await runCommand(opts, command, 'the coverage run of the pin test', `the pin test fails on the ${codeName} code`);
   if (failed !== undefined) return failed;
   const text = workspace.read(config.target.lcov);
   if (text === undefined) return { reason: `the coverage run of the pin test wrote no ${config.target.lcov}` };
@@ -118,7 +129,7 @@ async function fixCheck(opts: CheckOptions, issue: SonarIssue, from: string, to:
   const problem = await fixDiffProblem(opts, issue, from, to);
   if (problem !== undefined) return problem;
   await opts.workspace.checkout(to);
-  return runCommand(opts.workspace, opts.config.target.test, 'the test suite fails with the fix');
+  return runCommand(opts, opts.config.target.test, 'the test suite', 'the test suite fails with the fix');
 }
 
 /** The reason plus the last lines of output, for the next prompt only. */

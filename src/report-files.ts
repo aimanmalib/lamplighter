@@ -2,7 +2,8 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import type { ReportLinks } from './facts.js';
 import { DEFAULT_LOCALES_DIR, LOCALES, Translator, type Locale, type Messages } from './i18n.js';
-import { JOURNAL_FILE, verifyChain, type JournalEntry } from './journal.js';
+import { readJournal } from './journal-file.js';
+import { JOURNAL_FILE, verifyChain } from './journal.js';
 import { toHtml } from './report-html.js';
 import { toMarkdown } from './report-markdown.js';
 import { buildReport } from './report.js';
@@ -23,13 +24,6 @@ function translator(locale: Locale, dir: string): Translator {
   return new Translator(locale, messages);
 }
 
-function readEntries(file: string): JournalEntry[] {
-  return readFileSync(file, 'utf8')
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => JSON.parse(line) as JournalEntry);
-}
-
 /** Writes through a temporary file and a rename, so a reader never sees half a report. */
 function writeAtomically(dir: string, name: string, text: string): void {
   const temporary = join(dir, `.${name}.tmp`);
@@ -45,7 +39,7 @@ export function writeReport(dir: string, opts: WriteReportOptions): [string, str
   const file = join(dir, JOURNAL_FILE);
   const check = verifyChain(file);
   if (!check.ok) throw new Error(`the journal chain is broken at line ${check.firstBadSeq ?? 0}: ${check.reason ?? 'unknown'}`);
-  const entries = readEntries(file);
+  const { entries } = readJournal(dir);
   const t = translator(opts.locale, opts.localesDir ?? DEFAULT_LOCALES_DIR);
   const doc = buildReport(entries, { links: opts.links, translator: t, timeZone: opts.timeZone, night: basename(resolve(dir)) });
   const base = opts.locale === opts.defaultLocale ? REPORT_BASE : `${REPORT_BASE}.${opts.locale}`;
