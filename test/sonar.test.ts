@@ -345,3 +345,20 @@ describe('pullRequest and receipt', () => {
     expect(() => toIsoUtc('yesterday', 'x')).toThrow(SonarError);
   });
 });
+
+describe('token', () => {
+  it('sends no Authorization header with an empty token, and Basic auth with one', async () => {
+    const headers: unknown[] = [];
+    const fetch = (async (_input: URL | string, init?: RequestInit) => {
+      headers.push(init?.headers);
+      return new Response(JSON.stringify({ pullRequests: [] }), { status: 200 });
+    }) as typeof globalThis.fetch;
+    const poll = { intervalSeconds: 3, timeoutSeconds: 30 };
+    const anonymous = new SonarClient({ host: 'https://sonar.example', project: PROJECT, token: '', fetch, requestTimeoutMs: 1000, poll });
+    expect(await anonymous.pullRequest('1')).toBeUndefined();
+    expect(headers).toEqual([{ Accept: 'application/json' }]);
+    const named = harness(() => ({ body: { pullRequests: [] } }));
+    await named.client.pullRequest('1');
+    expect(named.calls[0]!.auth).toBe('Basic '.concat(Buffer.from(TOKEN.concat(':'), 'utf8').toString('base64')));
+  });
+});

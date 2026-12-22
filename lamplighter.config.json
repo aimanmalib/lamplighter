@@ -107,7 +107,16 @@
   "drills": {
     "enabled": true,
     "count": 3,
-    "seed": 22
+    "seed": 22,
+    "waitForStepSeconds": 600,
+    "minStepSeconds": 5
+  },
+  "plug": {
+    "stepMs": 400,
+    "step": 4
+  },
+  "ledger": {
+    "minTirionShare": 0.8
   },
   "paths": {
     "state": "state",

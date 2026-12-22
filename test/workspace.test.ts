@@ -273,14 +273,14 @@ describe('Workspace.run', () => {
   it('runs through /bin/sh with CI=1, no token, and the folder shown as .', async () => {
     const { ws } = await ready();
     const result = await ws.run('echo "at $(pwd)/lib"; echo "CI=$CI token=[$GH_TOKEN] gitdir=[$GIT_DIR]"; echo hunter2 >&2', ['hunter2']);
-    expect(result).toEqual({ ok: true, output: 'at ./lib\nCI=1 token=[] gitdir=[]\n***\n' });
+    expect(result).toEqual({ ok: true, output: 'at ./lib\nCI=1 token=[] gitdir=[]\n***\n', timedOut: false });
   });
 
-  it('is not ok on a non-zero exit or a timeout', async () => {
+  it('is not ok on a non-zero exit or a timeout, and says which', async () => {
     await ready();
-    expect(await workspace().run('exit 3')).toEqual({ ok: false, output: '' });
+    expect(await workspace().run('exit 3')).toEqual({ ok: false, output: '', timedOut: false });
     const slow = await workspace({ commandTimeoutMs: 200 }).run('sleep 5');
-    expect(slow.ok).toBe(false);
+    expect(slow).toMatchObject({ ok: false, timedOut: true });
   });
 });
 

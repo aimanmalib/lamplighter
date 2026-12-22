@@ -229,3 +229,36 @@ describe('pull requests', () => {
     expect(calls[0]!.opts.secrets).toEqual([]);
   });
 });
+
+describe('merged pull requests', () => {
+  const merged = (number: number, headRefName: string, mergedAt: string) => ({ number, headRefName, mergedAt });
+
+  it('lists the merges into the base branch within the window, oldest first', async () => {
+    const list = [merged(7, 'crew/b', '2026-12-21T16:00:00Z'), merged(5, 'crew/a', '2026-12-21T15:00:00Z'), merged(9, 'late', '2026-12-22T01:00:01Z')];
+    const { hub, calls } = client([OWN], () => ({ stdout: JSON.stringify(list) }));
+    const since = new Date('2026-12-21T14:00:00.500Z');
+    const until = new Date('2026-12-22T01:00:00.200Z');
+    expect(await hub.mergedPullRequests(since, until)).toEqual([
+      { number: 5, headBranch: 'crew/a', mergedAt: '2026-12-21T15:00:00Z' },
+      { number: 7, headBranch: 'crew/b', mergedAt: '2026-12-21T16:00:00Z' },
+    ]);
+    expect(calls[0]!.args).toEqual([
+      'pr', 'list', '--repo', REPO, '--base', 'main', '--state', 'merged',
+      '--search', 'merged:2026-12-21T14:00:00Z..2026-12-22T01:00:01Z', '--json', 'number,headRefName,mergedAt', '--limit', '1000',
+    ]);
+    assertNoToken(calls);
+  });
+
+  it('refuses malformed answers and a list that may be cut off', async () => {
+    const window: [Date, Date] = [new Date('2026-12-21T14:00:00Z'), new Date('2026-12-22T02:00:00Z')];
+    let stdout = JSON.stringify([{ number: 1, headRefName: 'x' }]);
+    const { hub } = client([OWN], () => ({ stdout }));
+    await expect(hub.mergedPullRequests(...window)).rejects.toThrow(/malformed merged pull request/);
+    stdout = JSON.stringify([merged(1, 'x', 'yesterday')]);
+    await expect(hub.mergedPullRequests(...window)).rejects.toThrow(/malformed merged pull request/);
+    stdout = '{';
+    await expect(hub.mergedPullRequests(...window)).rejects.toThrow(/malformed JSON/);
+    stdout = JSON.stringify(Array.from({ length: 1000 }, (_, i) => merged(i + 1, 'x', '2026-12-21T15:00:00Z')));
+    await expect(hub.mergedPullRequests(...window)).rejects.toThrow(/cut off/);
+  });
+});

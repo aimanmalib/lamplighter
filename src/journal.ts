@@ -128,7 +128,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /** Parses and checks one line against the expected seq and prev; returns the entry or a reason. */
-function checkLine(line: string, seq: number, prev: string): JournalEntry | string {
+export function checkLine(line: string, seq: number, prev: string): JournalEntry | string {
   let parsed: unknown;
   try {
     parsed = JSON.parse(line);

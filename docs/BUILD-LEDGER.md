@@ -27,6 +27,12 @@ Anything a person or another tool changed by hand is listed here as `manual`, so
 | [007 Reporter and morning report](../build/briefs/007-reporter-report.md) | `sess_5a173169d8693fce` | Completed (38 tool calls, 0 errors, USD 3.37). Wrote the facts, the numbers check, the Reporter, the Markdown and HTML report and their tests. | `manual`: wrote the report texts in `locales/en.json` and `locales/ms.json` before the run. Type check, tests, two live Reporter calls on a sample night (English and Malay) and screenshots in WebKit. |
 | [007b report fixes](../build/briefs/007b-report-fixes.md) | `sess_3ef6af9e0ab4dfbd` | Completed (25 tool calls, 0 errors, USD 1.26). | `manual`: one new text key in both locale files. The brief comes from SonarQube (two issues), the live calls (the summary's cost differed from the table) and the screenshots (words broken in the middle). Type check, tests, mutation checks and screenshots again. |
 | [007c last SonarQube finding](../build/briefs/007c-url-check.md) | `sess_61f8a4b345eda2e1` | Completed (5 tool calls, 0 errors, USD 0.14). | `manual`: type check and all tests. |
+| [008 drill, crew wiring, first commands](../build/briefs/008-drill-crew-cli.md) | `sess_f78fb83aa5fe8af3` | Ran out of its 30 minutes (54 tool calls, 0 errors, USD 3.39 by Tirion's own estimate). Wrote the sources and four of the seven test files. | `manual`: type check and tests. |
+| [008b the missing tests](../build/briefs/008b-crew-cli-tests.md) | `sess_68bbd4912a8a48c0` | Completed (41 tool calls, 0 errors, USD 2.45). Wrote the last three test files; they found four faults in the new sources, fixed in the same session. | none |
+| [009 plug and ledger](../build/briefs/009-plug-ledger.md) | `sess_b9b7d369a0995fb1` | Completed (39 tool calls, 0 errors, USD 2.41), in its own worktree at the same time as 008b and 010. | `manual`: both commands run for real; `plug` killed a real process in step 4 and the next one resumed there. |
+| [010 verify](../build/briefs/010-verify.md) | `sess_f2fdb7c9969d67ae` | Completed (22 tool calls, 0 errors, USD 2.29), in its own worktree. | `manual`: joined the three worktrees; where two sessions had added a line at the same place in `src/cli.ts` and `package.json`, both were kept. Ran `verify` against the real merge of pull request 2. |
+| [011 light commands](../build/briefs/011-light-commands.md) | `sess_a04a449cd39f06e5` | Ran out of its 30 minutes while it waited for its last test run (32 tool calls, 0 errors, USD 1.36), so its result says `cancelled`; the code was finished. Commands other than `night` no longer load Omega. | `manual`: type check and all tests. |
+| [012 a timeout is not a failure](../build/briefs/012-timeouts-named.md) | `sess_2511b6cf830395ba` | Completed (24 tool calls, 0 errors, USD 1.02). A command of the target that runs out of time now fails the step, which is tried again, instead of refusing a pin or a fix. | `manual`: found in a live night on one real issue of the target. The planned `SIGKILL` hit the crew while Tirion was editing, and the next crew process went on from step 3 of 6. Then the target's tests ran out of time on a slow machine and the journal called that a failing suite. The live night was stopped by hand after that. |
 | Name of the Planner in the Malay report | none | Text only, no source file. | `manual`: one word in `locales/ms.json`; the report now uses the agent's own name, as the English text and the journal do. |
 | Test key that looked real | none | Test only, no source file. | `manual`: the made-up API key in `test/llm.test.ts` had the prefix of a real one, so a secret scan of the changes stopped on it. Replaced one line with a plain placeholder. |
 | Test suite on one core | none | Tests and test settings only, no source file. | `manual`: two verifier tests ran past their 5 s limit where the whole suite may use only one core. Vitest now starts two workers instead of one per core, the usual pin and fix commits are made once per test file, and the kill test loads one bundle (`esbuild`, now a named development dependency at the version Vitest already used) instead of all of Omega in each of its 21 processes. No time limit was raised. |
@@ -44,5 +50,12 @@ The raw result of brief 002 is one 95 kB line, over this repository's file size 
 node -e 'const r=f=>JSON.parse(fs.readFileSync("build/tirion/002-sonar-github-tirion"+f));const d=r(".json");d.usage.session.provider_requests=r(".session-requests.json");console.log(JSON.stringify(d))' | sha256sum
 ```
 
-The raw result of brief 007 is stored the same way, for the same reason. Put `007-reporter-report` in place of `002-sonar-github-tirion` in the command; the SHA-256 of the original is
-`a008e2ef2ca5b23985ab616235fe5a15a0f3dd378795d49f4879656c0cebd036`.
+Five more raw results are stored the same way, for the same reason. Put the name in place of `002-sonar-github-tirion` in the command; the SHA-256 of each original is:
+
+| Result | SHA-256 of the original |
+|---|---|
+| `007-reporter-report` | `a008e2ef2ca5b23985ab616235fe5a15a0f3dd378795d49f4879656c0cebd036` |
+| `008-drill-crew-cli` | `4239288d00f40da772456fbcd864e8b5be9a7b19a3b2a7ad77ef2d7346a63c6f` |
+| `008b-crew-cli-tests` | `f809a86a8b51b04c94b51b5f01ab0e152a5d0c3d14fd3b7512ce81e133fe0481` |
+| `009-plug-ledger` | `2c8cfbead2cbd57c3ce437a5c9f04f4dbc5cab40fb894549d6a8187c143b6d43` |
+| `011-light-commands` | `4d85aa62256d07ff37d62e6ccd58ae097573b1ed2e7e760ce22eb2db3756d659` |

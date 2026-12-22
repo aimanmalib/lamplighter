@@ -247,9 +247,24 @@ export function passingRun(target: Target): string[] {
     for (let line = 1; line <= count; line++) out.push(`DA:${line},1`);
     out.push('end_of_record', '');
     target.write(LCOV, out.join('\n'));
-    return { ok: true, output: '' };
+    return { ok: true, output: '', timedOut: false };
   };
   return commands;
+}
+
+/**
+ * Wraps the workspace's current `run`: the first call of `command` runs out of time without a process; every
+ * other call goes on to the wrapped `run`. Returns the commit checked out at each call of `command`.
+ */
+export function timeOutOnce(target: Target, command: string): string[] {
+  const heads: string[] = [];
+  const wrapped = target.workspace.run.bind(target.workspace);
+  target.workspace.run = async (line, secrets) => {
+    if (line !== command) return wrapped(line, secrets);
+    heads.push(target.git('rev-parse', 'HEAD'));
+    return heads.length === 1 ? { ok: false, output: '', timedOut: true } : wrapped(line, secrets);
+  };
+  return heads;
 }
 
 /** A step context as `runTask` builds it, on `journal`. */

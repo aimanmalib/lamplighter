@@ -34,7 +34,17 @@ export interface GitHubOptions {
   env?: Record<string, string | undefined>;
 }
 
+/** A pull request merged into the base branch. */
+export interface MergedPullRequest {
+  number: number;
+  headBranch: string;
+  mergedAt: string;
+}
+
 const PR_FIELDS = 'number,url,state,headRefOid,mergedAt,mergeCommit';
+const MERGED_FIELDS = 'number,headRefName,mergedAt';
+/** More merged pull requests in one window than this, and the list may be cut off. */
+const MERGED_LIMIT = 1000;
 const STATES: ReadonlySet<string> = new Set(['OPEN', 'CLOSED', 'MERGED']);
 const GITHUB_URL =
   /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|ssh:\/\/git@github\.com(?::\d+)?\/|git@github\.com:)([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i;
@@ -70,6 +80,23 @@ export function toPullRequest(raw: unknown): PullRequest {
     pr.mergeSha = mergeSha;
   }
   return pr;
+}
+
+/** Validates one merged pull request of `gh pr list --json number,headRefName,mergedAt`. */
+export function toMergedPullRequest(raw: unknown): MergedPullRequest {
+  if (!isRecord(raw)) throw new GitHubError('gh returned a malformed merged pull request');
+  const number = integerField(raw, 'number');
+  const headBranch = stringField(raw, 'headRefName');
+  const mergedAt = stringField(raw, 'mergedAt');
+  if (number === undefined || headBranch === undefined || mergedAt === undefined || Number.isNaN(Date.parse(mergedAt))) {
+    throw new GitHubError('gh returned a malformed merged pull request');
+  }
+  return { number, headBranch, mergedAt };
+}
+
+/** `2026-12-21T14:00:00Z`: GitHub's search takes whole seconds. */
+function searchTime(ms: number): string {
+  return `${new Date(ms).toISOString().slice(0, 19)}Z`;
 }
 
 export class GitHub {
@@ -204,6 +231,25 @@ export class GitHub {
     const args = ['pr', 'view', String(number), '--repo', this.opts.repo, '--json', PR_FIELDS];
     const raw = parseJson((await this.gh(args, 'gh pr view')).stdout);
     return toPullRequest(raw);
+  }
+
+  /** Pull requests merged into the base branch from `since` to `until`, both included, oldest first. */
+  async mergedPullRequests(since: Date, until: Date): Promise<MergedPullRequest[]> {
+    const from = since.getTime();
+    const to = until.getTime();
+    const range = `merged:${searchTime(Math.floor(from / 1000) * 1000)}..${searchTime(Math.ceil(to / 1000) * 1000)}`;
+    const args = ['pr', 'list', '--repo', this.opts.repo, '--base', this.opts.baseBranch, '--state', 'merged'];
+    args.push('--search', range, '--json', MERGED_FIELDS, '--limit', String(MERGED_LIMIT));
+    const list = parseJson((await this.gh(args, 'gh pr list')).stdout);
+    if (!Array.isArray(list)) throw new GitHubError('gh pr list returned malformed JSON');
+    if (list.length >= MERGED_LIMIT) throw new GitHubError(`gh pr list returned ${MERGED_LIMIT} merged pull requests; the list may be cut off`);
+    return list
+      .map((raw) => toMergedPullRequest(raw))
+      .filter((pr) => {
+        const at = Date.parse(pr.mergedAt);
+        return at >= from && at <= to;
+      })
+      .sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt) || a.number - b.number);
   }
 
   /** Returns the existing pull request for `branch`, or opens one. */
