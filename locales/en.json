@@ -45,6 +45,7 @@
       "skipped": "Skipped",
       "needsYou": "Needs you",
       "undone": "Attempts undone",
+      "flaky": "Flaky suite runs, repeated",
       "drills": "Drills survived",
       "repeated": "Finished work done again",
       "issues": "Open issues, before and after",

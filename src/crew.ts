@@ -116,7 +116,7 @@ export function buildCrew(ctx: CrewContext): Crew {
   const ask: AskAgent = (input) => askAgent({ ...input, apiKey: secrets.modelKey });
   const scout = createScout({ config, sonar, github });
   const fixer = createFixer({ config, workspace, tirion, journal });
-  const verifier = createVerifier({ config, workspace, github, sonar, analyse });
+  const verifier = createVerifier({ config, workspace, github, sonar, analyse, journal });
   const gatekeeper = createGatekeeper({ config, github, sonar, journal, now: ctx.now });
   const planner = createPlanner({ config, workspace, ask, journal });
   const report = createReporter({ config, journal, sonar, ask, links: reportLinks(config) });

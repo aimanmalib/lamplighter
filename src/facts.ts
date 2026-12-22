@@ -86,6 +86,7 @@ export interface NightFacts {
   needsYou: NeedsYouFact[];
   dropped: number;
   undone: UndoneFact[];
+  flakySuites: number;
   drills: DrillFact[];
   drillsPlanned: number | null;
   unplannedRestarts: number;
@@ -380,6 +381,7 @@ export function nightFacts(entries: readonly JournalEntry[], links: ReportLinks)
     needsYou,
     dropped: entries.filter((e) => e.event === 'task.dropped').length,
     undone: undoneFacts(entries, byLabel, links),
+    flakySuites: entries.filter((e) => e.event === 'suite.flaky').length,
     drills,
     drillsPlanned: drillsPlanned(started),
     unplannedRestarts,
