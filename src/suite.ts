@@ -60,11 +60,11 @@ function directiveStart(text: string): number {
   return -1;
 }
 
-/** The test name of a TAP line `not ok 3 - name # directive`; `undefined` for any other line or a TODO/SKIP. */
+/** The test name of a TAP line `not ok 3 - name # directive`; `undefined` for any other line or a line whose directive excuses the failure. */
 function tapName(line: string): string | undefined {
   if (!line.startsWith('not ok')) return undefined;
   let rest = line.slice('not ok'.length);
-  if (rest !== '' && rest[0] !== ' ') return undefined;
+  if (rest !== '' && !rest.startsWith(' ')) return undefined;
   rest = rest.trimStart();
   let digits = 0;
   while (isDigit(rest[digits])) digits++;
