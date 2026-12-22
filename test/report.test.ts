@@ -410,7 +410,7 @@ describe('writeReport', () => {
     writeReport(dir, OPTIONS);
     expect(readFileSync(join(dir, 'MORNING-REPORT.md'), 'utf8')).toBe(md);
     expect(readFileSync(join(dir, 'MORNING-REPORT.html'), 'utf8')).toBe(html);
-    expect(readFileSync(join(dir, JOURNAL_FILE))).toEqual(journalBefore);
+    expect(readFileSync(join(dir, JOURNAL_FILE)).equals(journalBefore)).toBe(true);
     const hash = verifyChain(join(dir, JOURNAL_FILE)).rootHash;
     expect(hash).toBe(w.journal.head());
     expect(md).toContain(hash);
