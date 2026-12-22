@@ -112,6 +112,22 @@ export interface LamplighterConfig {
     /** Lowest share (0 to 1) of the lines below `src/` that Tirion wrote for `npm run ledger` to pass. */
     minTirionShare: number;
   };
+  /** `scripts/clock-out.sh`: the supervisor of a night. */
+  supervisor: {
+    /** Seconds before an ended crew or drill process is started again (0 to 10). */
+    restartDelaySeconds: number;
+    /** How often `npm ci` and `ready` are tried. */
+    readyAttempts: number;
+    /** Seconds between two of those attempts. */
+    readyDelaySeconds: number;
+    /** A crew run ending by an exit code sooner than this after its start is a quick failure. */
+    quickFailureSeconds: number;
+    /** Quick failures in a row after which the wait is `quickFailureDelaySeconds`. */
+    quickFailures: number;
+    quickFailureDelaySeconds: number;
+    /** Minutes after `night.maxHours`, from the first crew start, after which the supervisor gives up. */
+    graceMinutes: number;
+  };
   paths: {
     state: string;
     secretsFile: string;

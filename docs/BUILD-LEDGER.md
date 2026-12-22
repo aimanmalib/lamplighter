@@ -36,6 +36,10 @@ Anything a person or another tool changed by hand is listed here as `manual`, so
 | [013 SonarQube findings and a closed pipe](../build/briefs/013-sonar-and-pipe.md) | `sess_dff73c07be1db7aa` | Completed (10 tool calls, 0 errors, USD 0.38). Fixed the ten issues SonarQube listed on pull request 10. | `manual`: found the unhandled `EPIPE` by piping `help` into `head`. Type check and all tests. |
 | [014 the night street](../build/briefs/014-night-street.md) | `sess_1fb1e993295760e7` | Completed (18 tool calls, 0 errors, USD 1.11). Drew the night as a street with one lamp for each issue, in HTML and Markdown. | `manual`: wrote the texts in `locales/en.json` and `locales/ms.json` before the run. Type check, all tests, and screenshots in WebKit of an invented full night (320 to 1280 px, light and dark). |
 | [014b three faults in the screenshots](../build/briefs/014b-street-fixes.md) | `sess_955632e274da6558` | The code and its tests were finished, but the session ended as `incomplete` (`recovery_exhausted`; 17 tool calls, 0 errors, USD 0.64). | `manual`: type check, all tests and the screenshots again. |
+| [015 clock out](../build/briefs/015-clock-out.md) | `sess_ed17c7b312ccf348` | Completed (39 tool calls, 0 errors, USD 3.96). Wrote the supervisor `scripts/clock-out.sh`, the `ready` command and their tests. | `manual`: made the script executable (Tirion's file tools do not set that bit; the first dry run from a cron-like environment stopped on it). `manual`: dry runs against the real services. The first one was stopped by `ready`: Tirion refuses a home below a folder that others may write to. |
+| [015b what the review and the dry run found](../build/briefs/015b-clock-out-fixes.md) | `sess_c3e04552d8730e9b` | Completed (26 tool calls, 0 errors, USD 1.21). The supervisor is parsed whole before it runs, so an edit in the repository cannot break a running night; `ready` names Tirion's own reason. The session said itself that its check was not clean: tests ran out of time on a busy machine. | `manual`: none; the cause became 015c. |
+| [015c cheaper supervisor tests](../build/briefs/015c-clock-out-cheap-tests.md) | `sess_226813a57fc87a01` | Completed (14 tool calls, 0 errors, USD 0.57). All nights but one use a stub `npm`; a failed install and a failed drill are now tested too. | `manual`: a supervisor left over by a failed test is ended after the file (`test/clock-out.test.ts`). Type check and all tests. |
+| [015d one SonarQube finding](../build/briefs/015d-hint-regex.md) | `sess_0027332c532cf6ba` | Completed (6 tool calls, 0 errors, USD 0.16). | `manual`: type check and all tests. The full run failed once on `test/clock-out.test.ts`: the test did not allow the drill's own line between two lines about the crew. Corrected in the test; the script was right. |
 | Drill and the end of the night | none | Test only, no source file. | `manual`: fourteen mutation checks on briefs 008 to 013; thirteen were caught. Without the check for a finished night while a drill waits for a step, no test failed, so one was added to `test/drill.test.ts`. It fails without the check. |
 | Name of the Planner in the Malay report | none | Text only, no source file. | `manual`: one word in `locales/ms.json`; the report now uses the agent's own name, as the English text and the journal do. |
 | Test key that looked real | none | Test only, no source file. | `manual`: the made-up API key in `test/llm.test.ts` had the prefix of a real one, so a secret scan of the changes stopped on it. Replaced one line with a plain placeholder. |
@@ -54,7 +58,7 @@ The raw result of brief 002 is one 95 kB line, over this repository's file size 
 node -e 'const r=f=>JSON.parse(fs.readFileSync("build/tirion/002-sonar-github-tirion"+f));const d=r(".json");d.usage.session.provider_requests=r(".session-requests.json");console.log(JSON.stringify(d))' | sha256sum
 ```
 
-Five more raw results are stored the same way, for the same reason. Put the name in place of `002-sonar-github-tirion` in the command; the SHA-256 of each original is:
+Six more raw results are stored the same way, for the same reason. Put the name in place of `002-sonar-github-tirion` in the command; the SHA-256 of each original is:
 
 | Result | SHA-256 of the original |
 |---|---|
@@ -63,3 +67,4 @@ Five more raw results are stored the same way, for the same reason. Put the name
 | `008b-crew-cli-tests` | `f809a86a8b51b04c94b51b5f01ab0e152a5d0c3d14fd3b7512ce81e133fe0481` |
 | `009-plug-ledger` | `2c8cfbead2cbd57c3ce437a5c9f04f4dbc5cab40fb894549d6a8187c143b6d43` |
 | `011-light-commands` | `4d85aa62256d07ff37d62e6ccd58ae097573b1ed2e7e760ce22eb2db3756d659` |
+| `015-clock-out` | `26c271442515202b3d09f15c557661d57a21adc790097d8da165fba209019167` |

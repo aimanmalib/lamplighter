@@ -35,6 +35,7 @@ export const USAGE = [
   '  plug [--step 1..6] [--times n] [--keep]  pull the plug of a rehearsal night (offline) and check the resume',
   '  ledger                           count the lines of src/ that Tirion wrote, from git blame',
   '  verify <night> [--offline]       check a night against its files, SonarQube and GitHub',
+  '  ready                            check that everything a night needs answers (exit 0 all pass, 1 not, 2 config)',
   '  help                             show this text',
   '',
   '[night] is a night name below the state folder or a folder with run.jsonl; left out, the night whose run.jsonl',
@@ -169,6 +170,18 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
     },
   ],
   ['verify', { run: (args, io, deps) => verifyCommand(args, io, deps) }],
+  [
+    'ready',
+    {
+      async run(args, io, deps) {
+        if (args.length > 0) throw new UsageError('ready takes no arguments');
+        const config = deps.loadConfig();
+        // Tirion's checks load Omega: loaded when `ready` runs, so the other commands start fast.
+        const { runReady } = await import('./ready.js');
+        return runReady({ config, out: (line) => io.out(line) });
+      },
+    },
+  ],
 ]);
 
 /** Output that never shows an absolute path. */

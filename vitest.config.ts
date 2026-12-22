@@ -7,6 +7,8 @@ export default defineConfig({
     // container or a job that may use only one of them; every test then waits for its turn and runs out of time.
     maxWorkers: 2,
     minWorkers: 1,
+    // Concurrent tests (test/clock-out.test.ts) each run a whole supervisor with git, npm and node: at most 4 at once.
+    maxConcurrency: 4,
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'lcov'],
