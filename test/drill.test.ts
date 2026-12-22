@@ -167,6 +167,17 @@ describe('runDrills', () => {
     expect(readDrillRecords(w.dir)).toEqual([]);
   });
 
+  it('does not pull when the night finishes while a due drill waits for a step', async () => {
+    const w = world();
+    plan(w, [60]);
+    w.setCrew(100);
+    w.hooks.push((t) => {
+      if (t === 80) w.journal.append('night', 'night.finished', { reason: 'queue-empty' });
+    });
+    expect(await runDrills(w.deps)).toEqual({ pulled: [], failed: [], finished: true });
+    expect(w.kills).toEqual([]);
+  });
+
   it('never kills a pid whose start ticks differ, and waits for a crew again from the start', async () => {
     const w = world();
     plan(w, [60]);
