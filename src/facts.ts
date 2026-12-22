@@ -108,6 +108,13 @@ function str(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** The value when it is an ISO-8601 date and time, else `null`. */
+function isoDate(value: unknown): string | null {
+  return typeof value === 'string' && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) ? value : null;
+}
+
 function int(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) ? value : null;
 }
@@ -284,7 +291,7 @@ function drillOf(entries: readonly JournalEntry[], at: number, resume: number | 
     n: int(pulled.data.n),
     signal: str(pulled.data.signal),
     planned: pulled.data.planned === true,
-    time: pulled.t,
+    time: isoDate(pulled.data.pulledAt) ?? pulled.t,
     resumed: resume !== undefined,
     resumedAt: null,
     step: null,

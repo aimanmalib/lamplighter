@@ -12,7 +12,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "push": "bash scripts/push.sh"
+    "push": "bash scripts/push.sh",
+    "night": "npm run -s build && node dist/cli.js night",
+    "drill": "npm run -s build && node dist/cli.js drill",
+    "status": "npm run -s build && node dist/cli.js status",
+    "report": "npm run -s build && node dist/cli.js report",
+    "plug": "npm run -s build && node dist/cli.js plug",
+    "ledger": "npm run -s build && node dist/cli.js ledger",
+    "verify": "npm run -s build && node dist/cli.js verify"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",

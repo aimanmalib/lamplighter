@@ -1,6 +1,7 @@
 import type { LamplighterConfig } from '../config.js';
 import { findAbsolutePath, type Journal, type JsonObject } from '../journal.js';
 import type { AskAgent } from '../llm.js';
+import { countWords } from '../narrative.js';
 import { safeMessage, type StepContext, type StepHandler, type StepOutcome } from '../steps.js';
 import type { Workspace } from '../workspace.js';
 
@@ -45,11 +46,6 @@ export function plannerInstructions(maxBriefWords: number): string {
     'The reason is one short plain sentence a person reads in the morning report.',
     'Answer with one JSON object: {"decision": "brief" | "skip", "brief": string, "reason": string}.',
   ].join('\n');
-}
-
-export function countWords(text: string): number {
-  const words = text.trim().split(/\s+/);
-  return words[0] === '' ? 0 : words.length;
 }
 
 function oneLine(text: string): string {

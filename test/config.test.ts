@@ -154,6 +154,18 @@ describe('loadConfig', () => {
     ['missing maxNarrativeWords', (c) => delete c.limits.maxNarrativeWords, '/limits/maxNarrativeWords: is required'],
     ['missing paths.workspace', (c) => delete c.paths.workspace, '/paths/workspace: is required'],
     ['absolute paths.workspace', (c) => (c.paths.workspace = '/ws'), '/paths/workspace'],
+    ['missing plug', (c) => delete c.plug, '/plug: is required'],
+    ['plug step 0', (c) => (c.plug.step = 0), '/plug/step'],
+    ['plug step 7', (c) => (c.plug.step = 7), '/plug/step'],
+    ['fractional plug step', (c) => (c.plug.step = 2.5), '/plug/step'],
+    ['zero plug stepMs', (c) => (c.plug.stepMs = 0), '/plug/stepMs'],
+    ['fractional plug stepMs', (c) => (c.plug.stepMs = 1.5), '/plug/stepMs'],
+    ['missing plug stepMs', (c) => delete c.plug.stepMs, '/plug/stepMs: is required'],
+    ['unknown plug key', (c) => (c.plug.times = 2), '/plug/times: unknown property'],
+    ['missing ledger', (c) => delete c.ledger, '/ledger: is required'],
+    ['ledger share above 1', (c) => (c.ledger.minTirionShare = 1.1), '/ledger/minTirionShare'],
+    ['negative ledger share', (c) => (c.ledger.minTirionShare = -0.1), '/ledger/minTirionShare'],
+    ['missing ledger share', (c) => delete c.ledger.minTirionShare, '/ledger/minTirionShare: is required'],
   ];
 
   it.each(cases)('rejects %s', (_name, mutate, expected) => {
@@ -191,6 +203,22 @@ describe('loadConfig', () => {
       p.paths?.properties?.workspace,
     ];
     for (const field of fields) expect(field?.description).toMatch(/\w/);
+  });
+
+  it('accepts the edges of plug and ledger and describes their fields', () => {
+    const c = clone();
+    c.plug = { stepMs: 1, step: 6 };
+    c.ledger = { minTirionShare: 0 };
+    expect(validateConfig(c)).toEqual([]);
+    c.plug = { stepMs: 250, step: 1 };
+    c.ledger = { minTirionShare: 1 };
+    expect(validateConfig(c)).toEqual([]);
+    type Props = Record<string, { description?: string; properties?: Props }>;
+    const schema = JSON.parse(readFileSync('lamplighter.config.schema.json', 'utf8')) as { properties: Props };
+    const p = schema.properties;
+    for (const field of [p.plug, p.plug?.properties?.stepMs, p.plug?.properties?.step, p.ledger, p.ledger?.properties?.minTirionShare]) {
+      expect(field?.description).toMatch(/\w/);
+    }
   });
 
   it('accepts valid relative paths and rule keys', () => {

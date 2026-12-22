@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { countWords, createPlanner, excerpt } from '../src/agents/planner.js';
+import { createPlanner, excerpt } from '../src/agents/planner.js';
 import type { LamplighterConfig } from '../src/config.js';
 import { Journal, type JsonObject } from '../src/journal.js';
+import { countWords } from '../src/narrative.js';
 import type { AskAgent } from '../src/llm.js';
 import type { StepContext, Task } from '../src/steps.js';
 import { fakeIssue, tempDirs } from './crew-fakes.js';

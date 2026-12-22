@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BUDGET_USED, createFixer, feedbackText, SHELL_RULE } from '../src/agents/fixer.js';
 import type { LamplighterConfig } from '../src/config.js';
-import { pinFileFor, pinSlug } from '../src/guards.js';
+import { fillPin, pinFileFor, pinSlug } from '../src/guards.js';
 import { effectKey, Journal, type JsonObject, type OnceHandlers } from '../src/journal.js';
 import type { StepContext, StepResults } from '../src/steps.js';
 import {
@@ -17,6 +17,7 @@ import {
   SOURCE,
   stepContext,
   targetConfig,
+  timeOutOnce,
   tirionOk,
   TOKEN,
   type Seed,
@@ -361,6 +362,32 @@ describe('attempt.refused', () => {
     const { fixer } = fixerWith([(dir) => put(dir, pinFile, pinText(3, 5))]);
     await fixer.pin(stepContext(t.journal, t.task, 'pin', results));
     expect(refusals(t.journal)).toEqual([]);
+  });
+});
+
+describe('a command that runs out of time', () => {
+  it.each(['pin', 'fix'] as const)('fails step %s, refuses nothing, and a new process checks the same commit', async (step) => {
+    passingRun(t);
+    const results: StepResults = { brief: BRIEF };
+    if (step === 'fix') {
+      put(t.dir, pinFile, pinText(3, 5));
+      const pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
+      results.pin = { commit: pin, file: pinFile, sessionId: 's', attempts: 1 };
+    }
+    const [command, name, file, text] =
+      step === 'pin'
+        ? [fillPin(cfg.target.pinCoverage, pinFile), 'the coverage run of the pin test', pinFile, pinText(3, 5)]
+        : [cfg.target.test, 'the test suite', 'lib/a.js', FIXED_SOURCE];
+    const heads = timeOutOnce(t, command);
+    const first = fixerWith([(dir) => put(dir, file, text)]);
+    await expect(first.fixer[step](stepContext(t.journal, t.task, step, results))).rejects.toThrow(`${name} did not finish within ${cfg.target.commandTimeoutSeconds} s`);
+    const reopened = Journal.open(t.journalDir);
+    const again = fixerWith([() => { throw new Error('Tirion must not run again'); }], reopened);
+    const out = await again.fixer[step](stepContext(reopened, t.task, step, results));
+    expect(out).toMatchObject({ status: 'done', data: { sessionId: 'session-1', attempts: 1 } });
+    expect(again.tirion.inputs).toHaveLength(0);
+    expect(heads).toEqual([1, 2].map(() => (out as { data: JsonObject }).data.commit));
+    expect(reopened.entries().filter((e) => e.event === 'attempt.refused')).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ajvModule, { type ErrorObject } from 'ajv/dist/2020.js';
 
@@ -96,6 +96,21 @@ export interface LamplighterConfig {
     enabled: boolean;
     count: number;
     seed: number;
+    /** How long a due drill waits for a step to be in progress, in seconds. */
+    waitForStepSeconds: number;
+    /** How long that step must have been running, in seconds. */
+    minStepSeconds: number;
+  };
+  /** `npm run plug`: the rehearsal night whose plug is pulled. */
+  plug: {
+    /** How long each step of the rehearsal crew waits before its side effect, in milliseconds. */
+    stepMs: number;
+    /** The step (1 to 6) whose plug is pulled first. */
+    step: number;
+  };
+  ledger: {
+    /** Lowest share (0 to 1) of the lines below `src/` that Tirion wrote for `npm run ledger` to pass. */
+    minTirionShare: number;
   };
   paths: {
     state: string;
@@ -232,4 +247,23 @@ export function assertReadyForNight(cfg: LamplighterConfig): void {
 export function stateRoot(cfg: LamplighterConfig): string {
   const fromEnv = process.env.LAMPLIGHTER_STATE;
   return resolve(process.cwd(), fromEnv !== undefined && fromEnv !== '' ? fromEnv : cfg.paths.state);
+}
+
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && (path[end - 1] === '/' || path[end - 1] === '\\')) end--;
+  return path.slice(0, end);
+}
+
+/**
+ * Absolute path of a config path: one equal to or below `cfg.paths.state` is resolved against `stateRoot(cfg)`, so it
+ * follows `LAMPLIGHTER_STATE`; any other against the cwd.
+ */
+export function inState(cfg: LamplighterConfig, path: string): string {
+  const state = withoutTrailingSlashes(normalize(cfg.paths.state));
+  const own = normalize(path);
+  if (own === state) return stateRoot(cfg);
+  const prefix = `${state}${sep}`;
+  if (own.startsWith(prefix)) return join(stateRoot(cfg), own.slice(prefix.length));
+  return resolve(process.cwd(), path);
 }

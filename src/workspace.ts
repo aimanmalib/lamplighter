@@ -48,6 +48,8 @@ export interface FileChange {
 export interface CommandResult {
   ok: boolean;
   output: string;
+  /** It ran longer than `commandTimeoutMs` and was killed; then it says nothing about the code. */
+  timedOut: boolean;
 }
 
 const INSTALL_MARKER = 'lamplighter-installed';
@@ -305,7 +307,7 @@ export class Workspace {
       timeoutMs: this.opts.commandTimeoutMs,
       ...(secrets === undefined ? {} : { secrets }),
     });
-    return { ok: result.code === 0 && !result.timedOut, output: this.hidePaths(result.stdout + result.stderr) };
+    return { ok: result.code === 0 && !result.timedOut, output: this.hidePaths(result.stdout + result.stderr), timedOut: result.timedOut };
   }
 
   private hidePaths(text: string): string {
