@@ -66,7 +66,7 @@ function narrative(journal: Journal): JsonObject {
 
 function summaryOf(journal: Journal): string {
   const doc = buildReport(journal.entries(), { links: LINKS, translator: loadLocale('en'), timeZone: 'UTC', night: 'n' });
-  return doc.sections[0]!.paragraphs[0]!;
+  return doc.sections.find((s) => s.id === 'summary')!.paragraphs[0]!;
 }
 
 describe('reporter', () => {
@@ -123,7 +123,7 @@ describe('reporter', () => {
     expect(narrative(w.journal)).toMatchObject({ text: null, problem: 'the answer has the wrong shape' });
     const t = loadLocale('en');
     const doc = buildReport(w.journal.entries(), { links: LINKS, translator: t, timeZone: 'UTC', night: 'n' });
-    expect(doc.sections[0]!.paragraphs).toEqual([t.t('report.summary.missing', { problem: 'the answer has the wrong shape' })]);
+    expect(doc.sections.find((s) => s.id === 'summary')!.paragraphs).toEqual([t.t('report.summary.missing', { problem: 'the answer has the wrong shape' })]);
     expect(doc.sections.find((s) => s.id === 'merged')!.table!.rows).toHaveLength(2);
   });
 
