@@ -4,6 +4,8 @@
  * lamps drawn on it. Below 48rem each table row becomes a stacked block whose cells name their column beside their
  * value, so a 320 px screen never scrolls sideways. Above it words in table cells never break inside, except in cells
  * marked `wrap`.
+ * The drawn shapes are selected by their own classes alone, with no ancestor, because the page shows each `<symbol>`
+ * through `<use>` and Chromium does not match the copy against ancestors outside the `<symbol>`.
  */
 export const REPORT_STYLE = `
 :root {
@@ -73,13 +75,13 @@ th { background: var(--panel); font-weight: 600; }
 .night .lead { color: var(--night-muted); }
 .night ::selection { background: var(--gas); color: var(--night); }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.sprite .iron { fill: var(--iron); }
-.sprite .glass { fill: none; stroke: var(--iron); stroke-width: 1; stroke-linejoin: round; }
-.sprite .glass.lit { fill: var(--gas); }
-.sprite .glow { fill: var(--gas); opacity: 0.2; }
-.sprite .flag { fill: var(--flag); }
-.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 2; }
-.sprite .pin { fill: none; stroke: var(--iron); stroke-width: 1; }
+.iron { fill: var(--iron); }
+.glass { fill: none; stroke: var(--iron); stroke-width: 1; stroke-linejoin: round; }
+.glass.lit { fill: var(--gas); }
+.glow { fill: var(--gas); opacity: 0.2; }
+.flag { fill: var(--flag); }
+.cable { fill: none; stroke: var(--iron); stroke-width: 2; }
+.pin { fill: none; stroke: var(--iron); stroke-width: 1; }
 .street { margin: 1.5rem 0 0; max-width: 100%; }
 .hours { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 0; row-gap: 0.75rem; }
 .hour { flex: 1 1 auto; min-width: 3.5rem; max-width: 100%; display: flex; flex-direction: column; }
@@ -128,6 +130,6 @@ th { background: var(--panel); font-weight: 600; }
     --flag: #555555;
   }
   .night { border-bottom: 1px solid var(--iron); }
-  .sprite .glow { fill: var(--iron); opacity: 0.2; }
+  .glow { fill: var(--iron); opacity: 0.2; }
 }
 `;

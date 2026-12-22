@@ -76,6 +76,31 @@ function htmlNumbers(html: string): string[] {
   return numbersOf(text);
 }
 
+/** The text between each `open` and the next `close` after it. */
+function between(text: string, open: string, close: string): string[] {
+  const found: string[] = [];
+  let start = text.indexOf(open);
+  while (start !== -1) {
+    const end = text.indexOf(close, start + open.length);
+    if (end === -1) break;
+    found.push(text.slice(start + open.length, end));
+    start = text.indexOf(open, end + close.length);
+  }
+  return found;
+}
+
+/** Every selector of a stylesheet, inside `@media` blocks too; at-rule preludes are not selectors. */
+function cssSelectors(css: string): string[] {
+  return css.split('{').slice(0, -1).flatMap((part) => {
+    const prelude = part.slice(Math.max(part.lastIndexOf('}'), part.lastIndexOf(';')) + 1).trim();
+    return prelude.startsWith('@') ? [] : prelude.split(',').map((s) => s.trim());
+  });
+}
+
+function classesOf(selector: string): string[] {
+  return selector.split('.').slice(1).map((part) => part.split(/[^\w-]/)[0]!);
+}
+
 describe('buildReport', () => {
   it('builds the sections in order from the journal', () => {
     const { w } = fullNight();
@@ -317,6 +342,21 @@ describe('renderers', () => {
     expect(html).toContain('<symbol id="lamp-merged" viewBox="0 0 16 48">');
   });
 
+  it('select every drawn shape by its own classes alone, so Chromium paints the copies <use> shows', () => {
+    const html = toHtml(build(fullNight().w.journal.entries()), 'en');
+    const symbols = between(html, '<symbol ', '</symbol>');
+    const classes = new Set(symbols.flatMap((s) => between(s, 'class="', '"')).flatMap((c) => c.split(' ')));
+    expect([...classes]).toEqual(expect.arrayContaining(['iron', 'glass', 'lit', 'glow', 'flag', 'cable', 'pin']));
+    const selectors = between(html, '<style>', '</style>').flatMap(cssSelectors);
+    for (const name of classes) {
+      const naming = selectors.filter((s) => classesOf(s).includes(name));
+      expect(naming, name).not.toHaveLength(0);
+      for (const selector of naming) expect([' ', '>', '+', '~'].filter((c) => selector.includes(c)), selector).toEqual([]);
+    }
+    // The print glow overrides the base glow.
+    expect(selectors.lastIndexOf('.glow')).toBeGreaterThan(selectors.indexOf('.glow'));
+  });
+
   it('escape a hostile street label', () => {
     const doc = build(fullNight().w.journal.entries());
     const evil = '"><script>alert(1)</script>';
@@ -349,7 +389,7 @@ describe('renderers', () => {
     expect(REPORT_STYLE).toMatch(/\.lamps \{[^}]*box-sizing: content-box; min-height: 3rem;[^}]*border-bottom: 2px solid var\(--iron\);/);
     // The plug hangs over the ground line, hides it, and its cable carries it on at the same thickness.
     expect(REPORT_STYLE).toContain('.lamp.plug { height: calc(3rem + 2px); margin-bottom: -2px; background: var(--night); }');
-    expect(REPORT_STYLE).toContain('.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 2; }');
+    expect(REPORT_STYLE).toContain('\n.cable { fill: none; stroke: var(--iron); stroke-width: 2; }');
     // The lines under the numbers list run unbroken: no column gap, the term keeps its distance by padding.
     expect(REPORT_STYLE).toMatch(/dl \{[^}]*gap: 0;/);
     expect(REPORT_STYLE).not.toMatch(/dl \{[^}]*gap: 0 /);
