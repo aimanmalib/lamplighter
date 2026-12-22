@@ -19,7 +19,8 @@
     "report": "npm run -s build && node dist/cli.js report",
     "plug": "npm run -s build && node dist/cli.js plug",
     "ledger": "npm run -s build && node dist/cli.js ledger",
-    "verify": "npm run -s build && node dist/cli.js verify"
+    "verify": "npm run -s build && node dist/cli.js verify",
+    "ready": "npm run -s build && node dist/cli.js ready"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.9.0",

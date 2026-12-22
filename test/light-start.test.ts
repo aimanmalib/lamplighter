@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const ENTRY = 'src/cli.ts';
 const OMEGA = '@future-agi/omega-core';
-/** Modules that load Omega, directly or through others; only `night` and `plug-crew` may load them, when they run. */
-const HEAVY = ['src/crew.ts', 'src/night.ts', 'src/workflow.ts', 'src/llm.ts', 'src/tirion.ts', 'src/plug-crew.ts'];
+/** Modules that load Omega, directly or through others; only `night`, `plug-crew` and `ready` may load them, when they run. */
+const HEAVY = ['src/crew.ts', 'src/night.ts', 'src/workflow.ts', 'src/llm.ts', 'src/tirion.ts', 'src/plug-crew.ts', 'src/ready.ts'];
 const LIMIT_MS = 60_000;
 
 type Inputs = Metafile['inputs'];
@@ -53,7 +53,7 @@ describe('light start of the cli', () => {
   it('bundles the cli with its dynamic imports', () => {
     expect(Object.keys(inputs)).toContain(ENTRY);
     const dynamic = (inputs[ENTRY]?.imports ?? []).filter((edge) => edge.kind === 'dynamic-import').map((edge) => edge.path);
-    expect(dynamic.sort()).toEqual(['src/crew.ts', 'src/plug-crew.ts']);
+    expect(dynamic.sort()).toEqual(['src/crew.ts', 'src/plug-crew.ts', 'src/ready.ts']);
   });
 
   it('reaches no input that imports Omega through static imports', () => {
@@ -62,9 +62,9 @@ describe('light start of the cli', () => {
     expect([...light].filter((path) => HEAVY.includes(path) || path.startsWith('src/agents/'))).toEqual([]);
   });
 
-  it('loads Omega through the dynamic imports of night and plug-crew', () => {
+  it('loads Omega through the dynamic imports of night, plug-crew and ready', () => {
     const light = reachable(inputs, [ENTRY], isStatic);
-    for (const start of ['src/crew.ts', 'src/plug-crew.ts']) {
+    for (const start of ['src/crew.ts', 'src/plug-crew.ts', 'src/ready.ts']) {
       const heavy = [...reachable(inputs, [start], isStatic)].filter((path) => !light.has(path));
       expect(heavy.some((path) => importsOmega(inputs, path)), start).toBe(true);
     }
