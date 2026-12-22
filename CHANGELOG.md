@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+Built from 22 December 2026 for the Night Shift hackathon.
+
+### Added
+
+- The crew: Scout, Planner, Fixer, Verifier, Gatekeeper and Reporter, with one Omega workflow of six steps for each issue.
+- A hash-chained journal, a checkpoint after every step, and side effects that are not repeated after a crash.
+- `scripts/clock-out.sh`: runs a tagged commit for a whole night and starts a dead crew again.
+- Planned crash drills during the night, and `npm run plug` to try one offline.
+- The morning report in Markdown and HTML, in English and Malay.
+- `npm run verify`, which checks a night against its journal, SonarQube and GitHub.
+- `npm run ledger`, which counts from git who wrote the code.

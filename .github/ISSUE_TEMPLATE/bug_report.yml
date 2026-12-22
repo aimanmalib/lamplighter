@@ -1,0 +1,34 @@
+name: Bug report
+description: The crew, a command or the morning report did something wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [A night run, A restart after a crash, npm run plug, npm run verify, The morning report, Another command]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or tag, and Node version
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Last lines of run.log and supervisor.log (check them for private names first)
+      render: text
