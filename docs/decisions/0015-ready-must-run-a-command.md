@@ -10,7 +10,7 @@ The first rehearsal night passed `ready`, and then no pin test ever ran. The `ti
 ## Decision
 
 1. **The crew gives Tirion the real path of its home.** A linked folder is allowed; it is resolved before Tirion sees it.
-2. **`ready` makes Tirion run one harmless command** (`node --version`) in its sandbox. The check passes only when Tirion reports a successful tool call and no failed one. An answer alone is no proof.
+2. **`ready` makes Tirion run one empty test** (`node --test`, the kind of command the Fixer runs all night) in its sandbox. The check passes only when Tirion reports a successful tool call and no failed one. An answer alone is no proof.
 
 ## Consequences
 

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EXIT_OK, EXIT_RESTART, EXIT_USAGE } from './cli-shared.js';
@@ -41,7 +41,12 @@ interface Outcome {
 /** Tirion's home as its real path, or why it could not be made. */
 type Home = string | { reason: string };
 
-export const READY_PROMPT = 'Run exactly this command once with your shell tool: node --version. Then reply with the single word ready.';
+export const READY_PROMPT =
+  'Run exactly this command once with your shell tool: node --test ready.test.mjs. Then reply with the single word ready.';
+
+/** The file the model check's command runs: one `node:test` test with an empty body. */
+export const READY_TEST_FILE = 'ready.test.mjs';
+const READY_TEST_SOURCE = "import { test } from 'node:test';\n\ntest('ready', () => {});\n";
 
 const pass = (text: string): Outcome => ({ ok: true, text });
 const fail = (what: string, reason: string): Outcome => ({ ok: false, text: `${what}: ${reason}` });
@@ -218,6 +223,7 @@ async function modelCheck(deps: ReadyDeps, exec: Exec, home: Home, secrets: Secr
   const tirionHome = home;
   const folder = mkdtempSync(join(deps.tmpRoot ?? tmpdir(), 'lamplighter-ready-'));
   try {
+    writeFileSync(join(folder, READY_TEST_FILE), READY_TEST_SOURCE);
     const result = await exec(config.tirion.command, tirionArgs(config, READY_PROMPT, folder, 'result-json'), {
       cwd: folder,
       env: tirionEnv(config, tirionHome, { modelKey, sonarToken }, deps.env ?? process.env),

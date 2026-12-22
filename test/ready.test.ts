@@ -42,7 +42,11 @@ const TOOLS_OK = '{"tools":{"calls":1,"successes":1,"errors":0,"denials":0}}\n';
 
 const isMcp = (call: RecordedCall, sub: string): boolean => call.args[0] === 'mcp' && call.args[1] === sub;
 
+/** The files in the model run's folder, as seen during each model call. */
+let modelFolders: string[][] = [];
+
 function world(answers: Answers = {}) {
+  modelFolders = [];
   const counts = new Map<string, number>();
   const pick = (kind: keyof Answers, fallback: Reply): Reply => {
     const n = (counts.get(kind) ?? 0) + 1;
@@ -54,6 +58,7 @@ function world(answers: Answers = {}) {
     if (call.command === 'gh-test') return pick('gh', { stdout: 'true\n' });
     if (isMcp(call, 'test')) return pick('mcpTest', {});
     if (isMcp(call, 'add')) return pick('mcpAdd', {});
+    modelFolders.push(readdirSync(call.opts.cwd));
     return pick('model', { stdout: TOOLS_OK });
   });
 }
@@ -106,7 +111,7 @@ describe('lamplighter ready', () => {
     expect(Object.values(gh?.opts.env ?? {})).not.toContain(MODEL_KEY);
   });
 
-  it('runs the model once headless in an empty folder that is removed, like the Fixer', async () => {
+  it('runs the model once headless in a folder holding only the ready test, removed afterwards, like the Fixer', async () => {
     const run = await ready();
     const model = run.calls.find((c) => c.args[0] === '--prompt');
     expect(model?.command).toBe('tirion-test');
@@ -123,6 +128,8 @@ describe('lamplighter ready', () => {
       TEST_MODEL_KEY: MODEL_KEY,
       TEST_SONAR_TOKEN: SONAR_TOKEN,
     });
+    expect(modelFolders).toEqual([['ready.test.mjs']]);
+    expect(READY_PROMPT).toContain('node --test ready.test.mjs');
     expect(readdirSync(tmpRoot)).toEqual([]);
   });
 
