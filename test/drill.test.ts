@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, fsyncSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'esbuild';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LamplighterConfig } from '../src/config.js';
 import { CREW_FILE, crewAlive, readCrew, type CrewRecord } from '../src/crew-lock.js';
 import { drillSchedule, DRILLS_FILE, importDrills, readDrillRecords, runDrills, type DrillDeps, type DrillRecord } from '../src/drill.js';
@@ -127,7 +127,10 @@ describe('runDrills', () => {
     plan(w, [600]);
     stepStarted(w);
     w.setCrew(100);
+    vi.mocked(fsyncSync).mockClear();
     const summary = await runDrills(w.deps);
+    // Each of the two records below was synced; the drill itself writes nothing else.
+    expect(fsyncSync).toHaveBeenCalledTimes(2);
     expect(summary).toEqual({ pulled: [1], failed: [], finished: false });
     expect(w.kills).toEqual([{ pid: 100, phase: 'pulling' }]);
     expect(phases(w)).toEqual([`1:pulling@${iso(600)}`, `1:pulled@${iso(600)}`]);

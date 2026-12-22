@@ -11,9 +11,10 @@ import { WORLD_FILE } from '../src/plug-world.js';
 import { parsePlugArgs, PLUG_FIRST_LINE, plugCommand, PlugUsageError, type ChildExit, type PlugChild, type PlugDeps } from '../src/plug.js';
 import { testConfig } from './helpers.js';
 
-// Each step waits this long; the kill lands half way, far before the step's side effect.
 const STEP_MS = 200;
-const E2E_STEP_MS = 200;
+// Real processes: the kill lands half a step after the step started. The other half is the time a busy machine may lose
+// before the step's side effect lands first.
+const E2E_STEP_MS = 1000;
 // Several rehearsal nights of six steps each, on a busy machine.
 const FAKE_LIMIT_MS = 30_000;
 const E2E_LIMIT_MS = 90_000;
@@ -39,6 +40,8 @@ function config(step: number): LamplighterConfig {
 }
 
 interface FakeOptions {
+  /** The step in which each crew in turn is killed. It stays in that step until then; a crew beyond the list is not killed. */
+  killedIn?: number[];
   /** The child ends at once with code 0, before any step. */
   endAtOnce?: boolean;
   /** Runs once the last crew finished, before its exit is reported. */
@@ -47,13 +50,18 @@ interface FakeOptions {
 
 /**
  * Crew processes in this process: the real rehearsal night, with a SIGKILL that stops every wait for good, so the
- * killed crew never writes another line.
+ * killed crew never writes another line. The step that is to be killed has no end of its own: with a real wait there,
+ * a busy machine could land its side effect before the kill, and the night resumed one step later.
  */
 function fakeDeps(opts: FakeOptions = {}): PlugDeps & { pids: number[] } {
   const pids: number[] = [];
+  const killedIn = opts.killedIn ?? [];
   const spawnFake = (dir: string): PlugChild => {
-    const pid = 5000 + pids.length;
+    const nth = pids.length;
+    const pid = 5000 + nth;
     pids.push(pid);
+    // A crew resumes in the step its predecessor was killed in, and waits once in each step.
+    let step = (killedIn[nth - 1] ?? 1) - 1;
     let killed = false;
     let report: (exit: ChildExit) => void = () => undefined;
     const exit = new Promise<ChildExit>((done) => {
@@ -61,8 +69,9 @@ function fakeDeps(opts: FakeOptions = {}): PlugDeps & { pids: number[] } {
     });
     const never = new Promise<void>(() => undefined);
     const wait = async (ms: number): Promise<void> => {
-      if (!killed) await delay(ms);
-      if (killed) await never;
+      step += 1;
+      if (step === killedIn[nth]) await never;
+      await delay(ms);
     };
     if (opts.endAtOnce === true) {
       report({ code: 0, signal: null, timedOut: false, stderr: '' });
@@ -118,7 +127,7 @@ describe('plug with crews in this process', () => {
   it('pulls the plug in the chosen step, resumes there and removes its folder', async () => {
     const tmp = mkdtempSync(join(root, 'tmp-'));
     vi.stubEnv('TMPDIR', tmp);
-    const deps = fakeDeps();
+    const deps = fakeDeps({ killedIn: [4] });
     const { code, out } = await plug([], deps);
     expect(out[0]).toBe(PLUG_FIRST_LINE);
     expect(out.filter((l) => l.endsWith(`plug pulled in step 4 of 6 (verify): SIGKILL pid ${deps.pids[0]}`))).toHaveLength(1);
@@ -131,7 +140,7 @@ describe('plug with crews in this process', () => {
   }, FAKE_LIMIT_MS);
 
   it('moves on one step with each pull and stops pulling after the last step', async () => {
-    const twice = await plug(['--times', '2'], fakeDeps());
+    const twice = await plug(['--times', '2'], fakeDeps({ killedIn: [4, 5] }));
     expect(twice.code).toBe(0);
     expect(twice.out.filter((l) => l.includes('plug pulled in step'))).toEqual([
       expect.stringMatching(/plug pulled in step 4 of 6 \(verify\): SIGKILL pid \d+$/),
@@ -139,7 +148,7 @@ describe('plug with crews in this process', () => {
     ]);
     expect(twice.out.filter((l) => l.includes('resumed from'))).toHaveLength(2);
 
-    const deps = fakeDeps();
+    const deps = fakeDeps({ killedIn: [5, 6] });
     const past = await plug(['--step', '5', '--times', '6'], deps);
     expect(past.code).toBe(0);
     expect(past.out.filter((l) => l.includes('plug pulled in step'))).toHaveLength(2);
@@ -149,7 +158,7 @@ describe('plug with crews in this process', () => {
   it('keeps the folder below the state root with --keep', async () => {
     const state = mkdtempSync(join(root, 'state-'));
     vi.stubEnv('LAMPLIGHTER_STATE', state);
-    const { code, out } = await plug(['--keep', '--step', '2'], fakeDeps());
+    const { code, out } = await plug(['--keep', '--step', '2'], fakeDeps({ killedIn: [2] }));
     expect(code).toBe(0);
     const kept = out.find((l) => l.startsWith('kept: '));
     expect(kept).toMatch(/plug-\d{8}-\d{6}-\d{3}$/);
@@ -166,6 +175,7 @@ describe('plug with crews in this process', () => {
 
   it('fails when a side effect landed twice in the world file', async () => {
     const deps = fakeDeps({
+      killedIn: [4],
       afterFinish: (dir) => {
         const first = readFileSync(join(dir, WORLD_FILE), 'utf8').split('\n')[0];
         appendFileSync(join(dir, WORLD_FILE), `${first}\n`);
