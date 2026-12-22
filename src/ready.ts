@@ -54,7 +54,8 @@ export function stderrHint(stderr: string, home: string | undefined): string {
   let line = stderr.split(/\r?\n/).map((l) => l.trim()).find((l) => l !== '');
   if (line === undefined) return '';
   line = line.replaceAll(HOME_MARK, '');
-  const root = (home ?? '').replace(/\/+$/, '');
+  let root = home ?? '';
+  while (root.endsWith('/')) root = root.slice(0, -1);
   if (root.startsWith('/')) {
     const escaped = root.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
     line = line.replace(new RegExp(String.raw`${escaped}(?=/|[^\w.-]|$)`, 'g'), HOME_MARK);

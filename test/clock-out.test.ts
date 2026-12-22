@@ -302,7 +302,8 @@ describe.concurrent('scripts/clock-out.sh', () => {
     expect(result.code, result.err).toBe(0);
     expect(result.err).not.toContain('the other text runs');
     expect(calls(night, 'night').map((c) => c.marker)).toEqual([7, 7]);
-    expect(log(night)).toMatch(/crew ended: killed by SIGKILL after \d+ s\n.*supervisor: starting it again in 0 s\n.*crew started \(start 2\)/);
+    // The drill ends on its own time, so its line may stand between the two.
+    expect(log(night)).toMatch(/crew ended: killed by SIGKILL after \d+ s\n.*supervisor: starting it again in 0 s\n(?:.*\n)*.*crew started \(start 2\)/);
     expect(endFile(night, 'FINISHED')['crew starts']).toBe('2');
     expectSealed(night, 'FINISHED');
     expect(npmCalls(night)).toEqual(BUILT);
