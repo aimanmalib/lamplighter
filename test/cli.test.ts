@@ -1,8 +1,9 @@
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, utimesSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXIT_OK, EXIT_RESTART, EXIT_USAGE, resolveNight, UsageError, type CliDeps, type CliIo } from '../src/cli-shared.js';
-import { exitCodeOf, main, USAGE } from '../src/cli.js';
+import { exitCodeOf, lineWriter, main, USAGE, type LineStream } from '../src/cli.js';
 import { ConfigError, type LamplighterConfig } from '../src/config.js';
 import { CrewLockError } from '../src/crew-lock.js';
 import { runCrew as realRunCrew, type CrewResult } from '../src/crew.js';
@@ -269,6 +270,46 @@ describe('main', () => {
     expect(o.all().join('\n')).not.toContain('model-key-value');
     expect(process.env.TEST_MODEL_KEY).toBeUndefined();
     noAbsolutePath(o.all());
+  });
+});
+
+describe('lineWriter', () => {
+  function fakeStream(): { stream: LineStream; written: string[]; fail: (error: Error) => void } {
+    const emitter = new EventEmitter();
+    const written: string[] = [];
+    const stream: LineStream = {
+      write: (text) => written.push(text),
+      on: (event, listener) => emitter.on(event, listener),
+    };
+    return { stream, written, fail: (error) => emitter.emit('error', error) };
+  }
+
+  function streamError(code: string): Error {
+    return Object.assign(new Error(`write ${code}`), { code });
+  }
+
+  it('writes each line with a newline', () => {
+    const f = fakeStream();
+    const out = lineWriter(f.stream);
+    out('one');
+    out('two');
+    expect(f.written).toEqual(['one\n', 'two\n']);
+  });
+
+  it('ignores a closed pipe and drops the lines after it', () => {
+    const f = fakeStream();
+    const out = lineWriter(f.stream);
+    out('one');
+    expect(() => f.fail(streamError('EPIPE'))).not.toThrow();
+    out('two');
+    expect(f.written).toEqual(['one\n']);
+  });
+
+  it('throws every other stream error', () => {
+    const f = fakeStream();
+    lineWriter(f.stream);
+    expect(() => f.fail(streamError('EIO'))).toThrow('write EIO');
+    expect(() => f.fail(new Error('no code'))).toThrow('no code');
   });
 });
 

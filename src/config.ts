@@ -249,12 +249,18 @@ export function stateRoot(cfg: LamplighterConfig): string {
   return resolve(process.cwd(), fromEnv !== undefined && fromEnv !== '' ? fromEnv : cfg.paths.state);
 }
 
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && (path[end - 1] === '/' || path[end - 1] === '\\')) end--;
+  return path.slice(0, end);
+}
+
 /**
  * Absolute path of a config path: one equal to or below `cfg.paths.state` is resolved against `stateRoot(cfg)`, so it
  * follows `LAMPLIGHTER_STATE`; any other against the cwd.
  */
 export function inState(cfg: LamplighterConfig, path: string): string {
-  const state = normalize(cfg.paths.state).replace(/[/\\]+$/, '');
+  const state = withoutTrailingSlashes(normalize(cfg.paths.state));
   const own = normalize(path);
   if (own === state) return stateRoot(cfg);
   const prefix = `${state}${sep}`;

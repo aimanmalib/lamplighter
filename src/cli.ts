@@ -118,25 +118,26 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   [
     'status',
     {
-      async run(args, io, deps) {
+      // Synchronous: a throw here reaches the `try` in `main` like a rejection would.
+      run(args, io, deps) {
         const config = deps.loadConfig();
         const dir = resolveNight(config, atMostOne(args, 'status'));
         for (const line of statusLines(nightStatus(dir, config, deps.now(), { alive: deps.alive }))) io.out(line);
-        return EXIT_OK;
+        return Promise.resolve(EXIT_OK);
       },
     },
   ],
   [
     'report',
     {
-      async run(args, io, deps) {
+      run(args, io, deps) {
         const config = deps.loadConfig();
         const { night, locale } = parseReportArgs(args, config.locale);
         const dir = resolveNight(config, night);
         const names = writeReport(dir, { links: reportLinks(config), locale, defaultLocale: config.locale, timeZone: config.timeZone });
         const folder = basename(dir);
         io.out(`report written: ${folder}/${names[0]}, ${folder}/${names[1]}`);
-        return EXIT_OK;
+        return Promise.resolve(EXIT_OK);
       },
     },
   ],
@@ -227,9 +228,27 @@ function isProgram(): boolean {
   }
 }
 
-if (isProgram()) {
-  process.exitCode = await main(process.argv.slice(2), {
-    out: (line) => process.stdout.write(`${line}\n`),
-    err: (line) => process.stderr.write(`${line}\n`),
+/** The part of a writable stream that `lineWriter` uses. */
+export interface LineStream {
+  write(text: string): unknown;
+  on(event: 'error', listener: (error: Error) => void): unknown;
+}
+
+/**
+ * Writes lines to `stream`. A closed pipe (`EPIPE`: the reader went away, as in `help | head -1`) is ignored and
+ * later lines are dropped, so the command goes on and keeps its exit code; every other stream error is thrown.
+ */
+export function lineWriter(stream: LineStream): (line: string) => void {
+  let closed = false;
+  stream.on('error', (error) => {
+    if (!('code' in error) || error.code !== 'EPIPE') throw error;
+    closed = true;
   });
+  return (line) => {
+    if (!closed) stream.write(`${line}\n`);
+  };
+}
+
+if (isProgram()) {
+  process.exitCode = await main(process.argv.slice(2), { out: lineWriter(process.stdout), err: lineWriter(process.stderr) });
 }

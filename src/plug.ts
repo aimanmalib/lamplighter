@@ -215,11 +215,16 @@ function pullEvents(run: PlugRun, entries: readonly JournalEntry[]): Event[] {
   return events;
 }
 
+/** A JSON value as text when it is a number or a string; anything else as `?`. */
+function scalar(value: unknown): string {
+  return typeof value === 'number' || typeof value === 'string' ? String(value) : '?';
+}
+
 function resumeText(entry: JournalEntry, entries: readonly JournalEntry[], doubled: number): string {
   const { step, of, stepsFinished, task } = entry.data;
   const work = repeatedWork(entries, typeof task === 'string' ? task : undefined);
   const repeated = work.sideEffects + work.steps + doubled;
-  const where = stepsFinished === of ? `after step ${String(of)} of ${String(of)}` : `from step ${String(step)} of ${String(of)}`;
+  const where = stepsFinished === of ? `after step ${scalar(of)} of ${scalar(of)}` : `from step ${scalar(step)} of ${scalar(of)}`;
   return `resumed ${where} · ${repeated} repeated`;
 }
 
@@ -228,7 +233,7 @@ function journalEvents(entries: readonly JournalEntry[], doubled: number): Event
   for (const entry of entries) {
     if (entry.event === 'night.started') events.push({ t: entry.t, text: 'night started' });
     else if (entry.event === 'task.resumed') events.push({ t: entry.t, text: resumeText(entry, entries, doubled) });
-    else if (entry.event === 'night.finished') events.push({ t: entry.t, text: `night finished: ${String(entry.data.reason)}` });
+    else if (entry.event === 'night.finished') events.push({ t: entry.t, text: `night finished: ${scalar(entry.data.reason)}` });
   }
   return events;
 }

@@ -62,7 +62,7 @@ export function readCrew(dir: string): CrewRecord | undefined {
 /** The recorded process runs: same pid, same start ticks (the pid was not reused), neither zombie nor dead. */
 export function crewAlive(record: Pick<CrewRecord, 'pid' | 'startTicks'>, procRoot: string = PROC_ROOT): boolean {
   const stat = procStat(record.pid, procRoot);
-  return stat !== undefined && stat.startTicks === record.startTicks && !GONE_STATES.has(stat.state);
+  return stat?.startTicks === record.startTicks && !GONE_STATES.has(stat.state);
 }
 
 export interface ClaimOptions {

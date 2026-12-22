@@ -65,7 +65,7 @@ function generator(seed: number): () => number {
 export function drillSchedule(drills: Pick<LamplighterConfig['drills'], 'enabled' | 'count' | 'seed'>, start: Date, end: Date): Date[] {
   const from = start.getTime();
   const span = end.getTime() - from;
-  if (!drills.enabled || drills.count < 1 || !(span > 0)) return [];
+  if (!drills.enabled || drills.count < 1 || Number.isNaN(span) || span <= 0) return [];
   const next = generator(drills.seed);
   const part = span / drills.count;
   const out: Date[] = [];
