@@ -28,7 +28,30 @@
       "none": "No summary was written for this journal.",
       "note": "Written by an Omega agent from the numbers below. Every number in it was checked against them. The tables are made by code from the journal."
     },
+    "wentWrong": {
+      "needsYou": { "one": "{n} issue needs you.", "many": "{n} issues need you." },
+      "noReason": "no reason recorded.",
+      "undone": {
+        "one": "{n} attempt was thrown away before anything was pushed.",
+        "many": "{n} attempts were thrown away before anything was pushed."
+      },
+      "undoneReasons": "Why: {reasons}.",
+      "flaky": {
+        "one": "{n} run of the target's test suite was red and then green on the same commit.",
+        "many": "{n} runs of the target's test suite were red and then green on the same commit."
+      },
+      "dropped": {
+        "one": "{n} queued issue was dropped because SonarQube no longer listed it as open.",
+        "many": "{n} queued issues were dropped because SonarQube no longer listed them as open."
+      },
+      "notResumed": { "one": "The crew did not resume from {n} drill.", "many": "The crew did not resume from {n} drills." },
+      "restarts": { "one": "{n} restart was not a drill.", "many": "{n} restarts were not a drill." },
+      "repeated": { "one": "{n} piece of finished work was done again.", "many": "{n} pieces of finished work were done again." },
+      "unfinished": "The night had not finished when this report was made.",
+      "nothing": "The journal records nothing that went wrong."
+    },
     "sections": {
+      "wentWrong": "What went wrong",
       "atAGlance": "The night in numbers",
       "merged": "Merged",
       "undone": "Tried and undone",

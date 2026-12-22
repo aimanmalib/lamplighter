@@ -28,7 +28,30 @@
       "none": "Tiada ringkasan ditulis untuk jurnal ini.",
       "note": "Ditulis oleh ejen Omega daripada angka di bawah. Setiap angka di dalamnya sudah disemak dengan angka itu. Jadual dibuat oleh kod daripada jurnal."
     },
+    "wentWrong": {
+      "needsYou": { "one": "{n} isu perlukan anda.", "many": "{n} isu perlukan anda." },
+      "noReason": "tiada sebab direkodkan.",
+      "undone": {
+        "one": "{n} cubaan dibuang sebelum apa-apa dihantar.",
+        "many": "{n} cubaan dibuang sebelum apa-apa dihantar."
+      },
+      "undoneReasons": "Sebabnya: {reasons}.",
+      "flaky": {
+        "one": "{n} larian suite ujian sasaran gagal dan kemudian lulus pada komit yang sama.",
+        "many": "{n} larian suite ujian sasaran gagal dan kemudian lulus pada komit yang sama."
+      },
+      "dropped": {
+        "one": "{n} isu dalam baris gilir digugurkan kerana SonarQube tidak lagi menyenaraikannya sebagai terbuka.",
+        "many": "{n} isu dalam baris gilir digugurkan kerana SonarQube tidak lagi menyenaraikannya sebagai terbuka."
+      },
+      "notResumed": { "one": "Krew tidak menyambung semula selepas {n} latihan.", "many": "Krew tidak menyambung semula selepas {n} latihan." },
+      "restarts": { "one": "{n} mula semula bukan latihan.", "many": "{n} mula semula bukan latihan." },
+      "repeated": { "one": "{n} kerja yang sudah siap dibuat semula.", "many": "{n} kerja yang sudah siap dibuat semula." },
+      "unfinished": "Malam ini belum tamat semasa laporan ini dibuat.",
+      "nothing": "Jurnal tidak merekodkan apa-apa yang tidak kena."
+    },
     "sections": {
+      "wentWrong": "Apa yang tidak kena",
       "atAGlance": "Malam ini dalam angka",
       "merged": "Sudah digabungkan",
       "undone": "Dicuba dan dibatalkan",
