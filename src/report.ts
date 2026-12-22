@@ -5,6 +5,7 @@ import { isRecord } from './json.js';
 import { narrativeProblem } from './narrative.js';
 import { STEPS } from './steps.js';
 import { reportStreet, type ReportStreet } from './street.js';
+import { wentWrongText } from './went-wrong.js';
 
 /** One table cell: text, with an optional link. */
 export interface Cell {
@@ -98,8 +99,12 @@ function wrapCell(text: string): Cell {
   return { text, wrap: true };
 }
 
+function whereText(c: Ctx, ref: IssueRef): string {
+  return ref.line === null ? ref.file : c.t('report.values.line', { file: ref.file, line: ref.line });
+}
+
 function where(c: Ctx, ref: IssueRef): Cell {
-  return wrapCell(ref.line === null ? ref.file : c.t('report.values.line', { file: ref.file, line: ref.line }));
+  return wrapCell(whereText(c, ref));
 }
 
 /** The rule without its language prefix (`S1481`), or the issue key without a rule; linked to the issue. */
@@ -136,6 +141,11 @@ function narrativeEntryText(c: Ctx, entry: JournalEntry): { text: string; shown:
   const again = narrativeProblem(text, input, limit);
   if (again === undefined) return { text, shown: true };
   return { text: c.t('report.summary.missing', { problem: again }), shown: false };
+}
+
+function wentWrong(c: Ctx): Section {
+  const text = wentWrongText(c.facts, { t: c.t, where: (ref) => whereText(c, ref) });
+  return { id: 'went-wrong', heading: c.t('report.sections.wentWrong'), paragraphs: [text] };
 }
 
 function summary(c: Ctx, entries: readonly JournalEntry[]): Section {
@@ -297,6 +307,7 @@ export function buildReport(entries: readonly JournalEntry[], opts: ReportOption
     lead: lead(c, opts.timeZone),
     ...(street === undefined ? {} : { street }),
     sections: [
+      wentWrong(c),
       summary(c, entries),
       glance(c),
       merged(c),

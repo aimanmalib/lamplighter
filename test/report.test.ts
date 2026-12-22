@@ -7,10 +7,11 @@ import { loadLocale, localeKeys, type Locale, type Vars } from '../src/i18n.js';
 import { JOURNAL_FILE, verifyChain, type JournalEntry, type JsonObject } from '../src/journal.js';
 import { narrativeInput } from '../src/narrative.js';
 import { writeReport } from '../src/report-files.js';
-import { toHtml } from '../src/report-html.js';
-import { toMarkdown } from '../src/report-markdown.js';
+import { escapeHtml, toHtml } from '../src/report-html.js';
+import { escapeMarkdown, toMarkdown } from '../src/report-markdown.js';
 import { REPORT_STYLE } from '../src/report-style.js';
 import { buildReport, type ReportDocument } from '../src/report.js';
+import { wentWrongText } from '../src/went-wrong.js';
 import { tempDirs } from './crew-fakes.js';
 import { A, appendCounted, LINKS, MERGE_A, openNight, PULL, T0, writeNight, type NightWriter } from './night-journal.js';
 
@@ -20,7 +21,7 @@ afterEach(() => dirs.cleanup());
 const ZONE = 'Asia/Kuala_Lumpur';
 const NARRATIVE = 'The crew merged 2 fixes in 6.5 hours. 2 tasks need you. Open issues went from 40 to 38.';
 const OPTIONS = { links: LINKS, locale: 'en' as Locale, defaultLocale: 'en' as Locale, timeZone: ZONE };
-const SECTION_IDS = ['summary', 'at-a-glance', 'merged', 'undone', 'skipped', 'needs-you', 'drills', 'issues', 'cost', 'proof'];
+const SECTION_IDS = ['went-wrong', 'summary', 'at-a-glance', 'merged', 'undone', 'skipped', 'needs-you', 'drills', 'issues', 'cost', 'proof'];
 
 function withNarrative(w: NightWriter, text = NARRATIVE, input?: JsonObject): void {
   const facts = narrativeInput(nightFacts(w.journal.entries(), LINKS));
@@ -230,12 +231,49 @@ describe('buildReport', () => {
       odd.push(entry(2 + i, 'task.finished', { task: `T${i}`, label: `K${i}`, outcome: 'needs-you', reason: 'r', step }));
     }
     build(odd, 'en', used);
+    // Every count, once as one and once as many, with an empty reason.
+    for (const n of [1, 2]) {
+      const facts = { ...nightFacts([], LINKS), finished: true, flakySuites: n, dropped: n, unplannedRestarts: n, repeated: n };
+      const unresumed = { ...nightFacts(odd, LINKS).drills[0]!, resumed: false };
+      const needs = nightFacts(odd, LINKS).needsYou.slice(0, n).map((x) => ({ ...x, reason: '' }));
+      const undone = Array.from({ length: n }, () => ({ ...needs[0]!, step: 'fix', attempt: 1 }));
+      const t = translator('en', used);
+      wentWrongText({ ...facts, drills: Array.from({ length: n }, () => unresumed), needsYou: needs, undone }, { t: t.t, where: (r) => r.file });
+    }
     const all = localeKeys(loadLocale('en').messages).filter((key) => key.startsWith('report.'));
     expect([...used].sort()).toEqual(all);
   });
 });
 
 describe('renderers', () => {
+  it('open with what went wrong, before the summary, in Markdown and HTML', () => {
+    const t = loadLocale('en');
+    const doc = build(fullNight().w.journal.entries());
+    const [text] = section(doc, 'went-wrong').paragraphs;
+    expect(section(doc, 'went-wrong').paragraphs).toHaveLength(1);
+    expect(text).toBe(
+      [
+        '2 issues need you.',
+        'src/b.ts line 3 (#12): merged, but SonarQube still lists the issue.',
+        'src/d.ts line 20 (#14): The quality gate is ERROR on the pull request (new_coverage).',
+        '1 attempt was thrown away before anything was pushed. Why: the test suite fails with the fix.',
+        '1 queued issue was dropped because SonarQube no longer listed it as open.',
+        '1 restart was not a drill.',
+        '1 piece of finished work was done again.',
+      ].join(' '),
+    );
+    const md = toMarkdown(doc);
+    const mdHeading = md.indexOf(`## ${escapeMarkdown(t.t('report.sections.wentWrong'))}`);
+    expect(mdHeading).toBeGreaterThan(-1);
+    expect(mdHeading).toBeLessThan(md.indexOf(`## ${escapeMarkdown(t.t('report.summary.heading'))}`));
+    expect(md.indexOf(escapeMarkdown(text!))).toBeGreaterThan(mdHeading);
+    const html = toHtml(doc, 'en');
+    const htmlHeading = html.indexOf(`<h2 id="h-went-wrong">${t.t('report.sections.wentWrong')}</h2>`);
+    expect(htmlHeading).toBeGreaterThan(-1);
+    expect(htmlHeading).toBeLessThan(html.indexOf('<h2 id="h-summary">'));
+    expect(html).toContain(`<h2 id="h-went-wrong">${t.t('report.sections.wentWrong')}</h2>\n<p>${escapeHtml(text!)}</p>`);
+  });
+
   it('hold the same numbers in Markdown and HTML', () => {
     const { w } = fullNight();
     const doc = build(w.journal.entries());
@@ -258,6 +296,10 @@ describe('renderers', () => {
     const html = toHtml(doc, 'en');
     expect(html).not.toMatch(/<script|<img|<b>|javascript:alert\(1\)"|href="javascript/i);
     expect(html).toContain('&lt;script&gt;');
+    const wentWrong = section(doc, 'went-wrong').paragraphs[0]!;
+    expect(wentWrong).toContain('<script>alert(2)</script>');
+    expect(html).toContain(`<p>${escapeHtml(wentWrong)}</p>`);
+    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;.ts line 12 (#5): a | b');
     const md = toMarkdown(doc);
     expect(md).not.toMatch(/(?<!\\)\]\(javascript:/);
     expect(md).not.toMatch(/(?<!\\)<script/);
