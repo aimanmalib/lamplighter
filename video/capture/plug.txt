@@ -1,0 +1,17 @@
+$ npm run plug -- --step 5
+
+> lamplighter@0.1.0 plug
+> npm run -s build && node dist/cli.js plug --step 5
+
+rehearsal crew, no network, nothing leaves this folder
+pulling the plug 1 time(s) from step 5 of 6 (merge), 400 ms per step
+21:04:25.822Z  crew process 1 started: pid 1288677
+21:04:31.265Z  night started
+21:04:33.291Z  step 5 of 6 (merge) started
+21:04:33.507Z  plug pulled in step 5 of 6 (merge): SIGKILL pid 1288677
+21:04:33.562Z  crew process 2 started: pid 1291258
+21:04:36.973Z  resumed from step 5 of 6 · 0 repeated
+21:04:38.000Z  night finished: queue-empty
+chain holds: 32 lines, root hash f8c7c0f9cd7f4f33c8522dad68cd00d81fe068ee5b0cb8f795cfe13c5e9f3d78
+side effects: 6 lines in world.jsonl for 6 steps, 0 repeated
+plug test passed

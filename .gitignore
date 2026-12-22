@@ -21,3 +21,14 @@ node_modules/
 !runs/**/*.log
 .DS_Store
 /.scannerwork/
+
+# demo film: sources only, media stay out
+/video/*
+!/video/README.md
+!/video/skrip.json
+!/video/filem.json
+!/video/hyperframes.json
+!/video/scenes.tmpl
+!/video/make-template.py
+!/video/capture/
+!/video/JANA.json

@@ -1,0 +1,7 @@
+20:05 night: task finished: merged · 0 repeated side effects
+20:05 night: picked up typescript:S6353 in src/rules_inline/entity.ts line 7 (10 of 44)
+20:10 drill: plug pulled (SIGKILL pid 2867951), planned for 2026-12-22T12:10:22.000Z
+20:10 night: night resumed after 10 started tasks
+20:10 night: resumed from step 4 of 6 (verify)
+20:16 night: task finished: merged · 0 repeated side effects
+20:16 night: picked up typescript:S7765 in src/common/utils.ts line 106 (11 of 44)

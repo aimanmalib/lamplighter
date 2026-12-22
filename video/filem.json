@@ -1,0 +1,32 @@
+{
+ "_nota": "Values of the film that change without touching code: length, start of each narration line and scene (seconds), captions, {{texts}}, the highlighted lines and the lamps. Then run make-template.py and build again.",
+ "tempoh": 70.6,
+ "sari": {"maks_perkataan": 8, "tanpa": []},
+ "suara": [
+  {"id": "roles", "mula": 0.5},
+  {"id": "tirion", "mula": 21.6},
+  {"id": "plug", "mula": 43.2},
+  {"id": "again", "mula": 58.0}
+ ],
+ "babak": {"roles": 0, "tirion": 21.2, "ledger": 33.4, "plug": 42.9, "again": 57.7},
+ "lampu": [
+  {"role": "Scout", "by": "Code", "job": "Picks an open issue", "at": 2.5},
+  {"role": "Planner", "by": "Omega agent", "job": "Writes a short brief, or skips", "at": 4.3},
+  {"role": "Fixer", "by": "Tirion", "job": "Test first, then the fix", "at": 8.1},
+  {"role": "Verifier", "by": "Code", "job": "Runs everything again", "at": 10.6},
+  {"role": "Gatekeeper", "by": "Code", "job": "Merges only on a green SonarQube gate", "at": 12.5},
+  {"role": "Reporter", "by": "Omega agent", "job": "Writes the morning report", "at": 17.3}
+ ],
+ "sorot": {
+  "nightlog": [{"cari": "plug pulled", "at": 48.0}, {"cari": "resumed from step", "at": 52.1}, {"cari": "task finished: merged", "ke": 2, "at": 55.7}],
+  "plug": [{"cari": "plug pulled in step", "at": 60.3}, {"cari": "resumed from step", "at": 63.4}, {"cari": "npm run plug -- --step 5", "at": 67.4}],
+  "ledger": [{"cari": "total: ", "at": 36.2}]
+ },
+ "teks": {
+  "note_tirion": "Recording of brief 003, sped up 33 times",
+  "note_ledger": "npm run ledger",
+  "note_plug": "Run log of night-1, 22 December, UTC+8",
+  "note_again": "Recorded in one take on 22 December, times in UTC",
+  "label_ai": ""
+ }
+}
