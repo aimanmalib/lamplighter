@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXIT_OK, EXIT_RESTART, EXIT_USAGE } from '../src/cli-shared.js';
@@ -17,7 +17,7 @@ let root = '';
 let tmpRoot = '';
 
 beforeEach(() => {
-  root = temp.make();
+  root = realpathSync(temp.make());
   tmpRoot = temp.make();
   vi.stubEnv('LAMPLIGHTER_STATE', root);
 });
@@ -38,6 +38,8 @@ type Reply = Partial<ExecResult>;
 /** Per kind of call: one reply, or one for the n-th call of that kind. */
 type Answers = Partial<Record<'gh' | 'mcpTest' | 'mcpAdd' | 'model', Reply | ((n: number) => Reply)>>;
 
+const TOOLS_OK = '{"tools":{"calls":1,"successes":1,"errors":0,"denials":0}}\n';
+
 const isMcp = (call: RecordedCall, sub: string): boolean => call.args[0] === 'mcp' && call.args[1] === sub;
 
 function world(answers: Answers = {}) {
@@ -52,7 +54,7 @@ function world(answers: Answers = {}) {
     if (call.command === 'gh-test') return pick('gh', { stdout: 'true\n' });
     if (isMcp(call, 'test')) return pick('mcpTest', {});
     if (isMcp(call, 'add')) return pick('mcpAdd', {});
-    return pick('model', {});
+    return pick('model', { stdout: TOOLS_OK });
   });
 }
 
@@ -90,7 +92,7 @@ describe('lamplighter ready', () => {
       'ok    SonarQube answers for crew_target: 3 open issues on main',
       'ok    GitHub: gh-test may push to crew-owner/target',
       "ok    Tirion's SonarQube server sonar-test",
-      "ok    Tirion's model prov:model-x answers",
+      "ok    Tirion's model prov:model-x answers and runs a command",
     ]);
     noLeaks(run);
     expect(run.calls.some((c) => isMcp(c, 'add'))).toBe(false);
@@ -170,21 +172,67 @@ describe('lamplighter ready', () => {
   it('fails the model check on a non-zero exit and on a timeout, and removes the folder', async () => {
     const exited = await ready({ answers: { model: { code: 1 } } });
     expect(exited.code).toBe(EXIT_RESTART);
-    expect(exited.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers: tirion exited 1");
+    expect(exited.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: tirion exited 1");
     const slow = await ready({ answers: { model: { code: null, signal: 'SIGKILL', timedOut: true } } });
-    expect(slow.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers: timed out");
+    expect(slow.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: timed out");
     expect(readdirSync(tmpRoot)).toEqual([]);
+  });
+
+  it('fails the model check when its tool call failed although tirion exited 0', async () => {
+    const stdout = '{"tools":{"calls":1,"successes":0,"errors":1,"denials":0}}\n';
+    const run = await ready({ answers: { model: { code: 0, stdout } } });
+    expect(run.code).toBe(EXIT_RESTART);
+    expect(run.lines[5]).toBe(
+      "FAIL  Tirion's model prov:model-x answers and runs a command: its shell tool did not run a command (0 successes, 1 errors)",
+    );
+    const none = await ready({ answers: { model: { code: 0, stdout: '{"tools":{"calls":0,"successes":0,"errors":0,"denials":0}}' } } });
+    expect(none.lines[5]).toBe(
+      "FAIL  Tirion's model prov:model-x answers and runs a command: its shell tool did not run a command (0 successes, 0 errors)",
+    );
+    noLeaks(run);
+  });
+
+  it('fails the model check when its stdout is no result-json document', async () => {
+    for (const stdout of ['ready\n', '', '{"tools":{"successes":"1","errors":0}}', '[1]']) {
+      const run = await ready({ answers: { model: { code: 0, stdout } } });
+      expect(run.code).toBe(EXIT_RESTART);
+      expect(run.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: it gave no readable result");
+    }
+  });
+
+  it('gives both Tirion checks the real path of a linked tirion folder as TIRION_HOME', async () => {
+    const target = realpathSync(temp.make());
+    symlinkSync(target, join(root, 'tirion'));
+    const run = await ready();
+    expect(run.code).toBe(EXIT_OK);
+    const mcp = run.calls.find((c) => isMcp(c, 'test'));
+    const model = run.calls.find((c) => c.args[0] === '--prompt');
+    expect(mcp?.opts.env.TIRION_HOME).toBe(target);
+    expect(model?.opts.env.TIRION_HOME).toBe(target);
+    noLeaks(run);
+  });
+
+  it('fails both Tirion checks when the tirion folder cannot be made, and runs the other checks', async () => {
+    writeFileSync(join(root, 'tirion'), 'no folder\n');
+    const run = await ready();
+    expect(run.code).toBe(EXIT_RESTART);
+    expect(run.lines).toHaveLength(6);
+    expect(run.lines.slice(0, 4).every((l) => l.startsWith('ok'))).toBe(true);
+    expect(run.lines[4]).toMatch(/^FAIL {2}Tirion's SonarQube server sonar-test: \S/);
+    expect(run.lines[5]).toMatch(/^FAIL {2}Tirion's model prov:model-x answers and runs a command: \S/);
+    expect(run.calls.some((c) => c.command === 'tirion-test')).toBe(false);
+    noLeaks(run);
   });
 
   it('adds the first line of the model run\'s stderr, with the home folder as ~ and no other path', async () => {
     const refused = 'tirion: refusing TIRION_HOME /home/x/state/tirion: /home/x may be written by others';
     const run = await ready({ answers: { model: { code: 1, stderr: `\n  ${refused}\nsecond line\n` } } });
-    expect(run.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers: tirion exited 1: tirion: refusing TIRION_HOME ~/state/tirion: ~ may be written by others");
+    expect(run.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: tirion exited 1: tirion: refusing TIRION_HOME ~/state/tirion: ~ may be written by others");
     noLeaks(run);
     const long = await ready({ answers: { model: { code: 1, stderr: `${'y'.repeat(300)}\n` } } });
-    expect(long.lines[5]).toBe(`FAIL  Tirion's model prov:model-x answers: tirion exited 1: ${'y'.repeat(200)}`);
+    expect(long.lines[5]).toBe(`FAIL  Tirion's model prov:model-x answers and runs a command: tirion exited 1: ${'y'.repeat(200)}`);
     const other = await ready({ answers: { model: { code: 1, stderr: 'cannot write /tmp/elsewhere or /home/xy\n' } } });
-    expect(other.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers: tirion exited 1: (message withheld: contains an absolute path)");
+    expect(other.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: tirion exited 1: (message withheld: contains an absolute path)");
     noLeaks(other);
   });
 
@@ -211,7 +259,7 @@ describe('lamplighter ready', () => {
     expect(run.lines[2]).toBe('FAIL  SonarQube answers for crew_target: needs TEST_SONAR_TOKEN');
     expect(run.lines[3]).toMatch(/^ok {4}GitHub/);
     expect(run.lines[4]).toBe("FAIL  Tirion's SonarQube server sonar-test: needs TEST_SONAR_TOKEN");
-    expect(run.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers: needs both secrets");
+    expect(run.lines[5]).toBe("FAIL  Tirion's model prov:model-x answers and runs a command: needs both secrets");
     expect(run.calls.some((c) => c.command === 'tirion-test')).toBe(false);
     noLeaks(run);
   });
