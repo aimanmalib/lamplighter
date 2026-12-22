@@ -263,7 +263,69 @@ describe('renderers', () => {
     expect(html).toContain('<td class="wrap" data-label="Where">');
     expect(html).not.toMatch(/<td class="wrap" data-label="(?:Issue|Time)"/);
     expect(html).not.toMatch(/<script|<link|<img|<iframe|url\(|http:\/\//i);
-    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^https:\/\//);
+    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^(?:https:\/\/|#lamp-(?:merged|skipped|needsYou|plug)$)/);
+  });
+
+  it('draw the same marks in the same order in Markdown and HTML', () => {
+    const doc = build(fullNight().w.journal.entries());
+    expect(doc.street).toBeDefined();
+    const md = toMarkdown(doc);
+    const html = toHtml(doc, 'en');
+    const block = md.slice(md.indexOf('```text\n') + 8, md.indexOf('\n```\n'));
+    const signs: Record<string, string> = { '*': 'merged', '.': 'skipped', '!': 'needsYou', '/': 'plug' };
+    const fromMd = block.split('\n').map((line) => {
+      const [label, marks = ''] = line.split('  ');
+      return [label, ...marks.split(' ').filter((m) => m !== '').map((m) => signs[m])].join(' ');
+    });
+    const fromHtml = [...html.matchAll(/<li class="hour"><span class="lamps">(.*?)<\/span><span class="clock">([^<]*)<\/span><\/li>/g)].map(
+      ([, lamps, label]) => [label, ...[...lamps!.matchAll(/<span class="lamp (\w+)"/g)].map((m) => m[1])].join(' '),
+    );
+    expect(fromHtml).toEqual(fromMd);
+    expect(fromMd.join(' ')).toMatch(/merged/);
+    // B merged and needs you: one lamp, a flag.
+    expect(fromMd.join(' ').match(/merged/g)).toHaveLength(1);
+    expect(md.indexOf('```text')).toBeLessThan(md.indexOf('## '));
+    expect(md).toContain('`*` lit: merged, `.` dark: skipped, `!` flag: needs you, `/` gap: plug pulled');
+    expect(html).toContain('aria-label="lit: merged, 22:40"');
+  });
+
+  it('hold the only h1 in the night head, and draw nothing for an empty journal', () => {
+    const html = toHtml(build(fullNight().w.journal.entries()), 'en');
+    const head = html.slice(html.indexOf('<header class="night">'), html.indexOf('</header>'));
+    expect(head).toMatch(/<h1>/);
+    expect(head).toContain('<figure class="street" role="group" aria-label="The street at night">');
+    expect(html.slice(html.indexOf('</header>')).match(/<h1[ >]/g)).toBeNull();
+    expect(html.indexOf('</header>')).toBeLessThan(html.indexOf('<main>'));
+    const empty = build([]);
+    expect(empty.street).toBeUndefined();
+    const emptyHtml = toHtml(empty, 'en');
+    expect(emptyHtml).toContain('<header class="night">');
+    expect(emptyHtml).not.toContain('<svg');
+    expect(toMarkdown(empty)).not.toContain('```');
+  });
+
+  it('break the ground line with the plug: a cable from edge to edge, plug and socket apart', () => {
+    const html = toHtml(build(fullNight().w.journal.entries()), 'en');
+    const symbol = /<symbol id="lamp-plug" viewBox="0 0 16 50">(.*?)<\/symbol>/.exec(html)?.[1];
+    expect(symbol).toBeDefined();
+    expect(symbol).toContain('<path class="cable" d="M0 49H2.5M16 49H13.5"/>');
+    const heights = [...symbol!.matchAll(/height="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(10);
+    expect(html).toContain('<span class="key plug"><svg aria-hidden="true" viewBox="0 0 16 50">');
+    expect(html).toMatch(/<span class="lamp plug"[^>]*><svg aria-hidden="true" viewBox="0 0 16 50">/);
+    expect(html).toContain('<symbol id="lamp-merged" viewBox="0 0 16 48">');
+  });
+
+  it('escape a hostile street label', () => {
+    const doc = build(fullNight().w.journal.entries());
+    const evil = '"><script>alert(1)</script>';
+    doc.street!.hours[0]!.marks[0]!.label = evil;
+    doc.street!.heading = evil;
+    doc.street!.legend[0]!.text = evil;
+    const html = toHtml(doc, 'en');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).toContain('aria-label="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+    expect(toMarkdown(doc)).not.toMatch(/(?<!\\)<script/);
   });
 
   it('style every colour through custom properties and stack tables on narrow screens', () => {
@@ -282,6 +344,15 @@ describe('renderers', () => {
     expect(REPORT_STYLE).toContain('table { position: relative; }');
     expect(REPORT_STYLE).toContain('system-ui');
     expect(REPORT_STYLE).not.toMatch(/backdrop-filter|animation|transition|text-transform|uppercase/);
+    // Every ground line of a row on one level: the border does not count inside the minimum height.
+    expect(REPORT_STYLE).toMatch(/\.lamps \{[^}]*box-sizing: content-box; min-height: 3rem;[^}]*border-bottom: 2px solid var\(--iron\);/);
+    // The plug hangs over the ground line, hides it, and its cable carries it on at the same thickness.
+    expect(REPORT_STYLE).toContain('.lamp.plug { height: calc(3rem + 2px); margin-bottom: -2px; background: var(--night); }');
+    expect(REPORT_STYLE).toContain('.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 2; }');
+    // The lines under the numbers list run unbroken: no column gap, the term keeps its distance by padding.
+    expect(REPORT_STYLE).toMatch(/dl \{[^}]*gap: 0;/);
+    expect(REPORT_STYLE).not.toMatch(/dl \{[^}]*gap: 0 /);
+    expect(REPORT_STYLE).toContain('dt { color: var(--muted); padding-right: 1rem; }');
     for (const line of REPORT_STYLE.split('\n')) {
       if (/#[0-9a-f]{3,8}\b|rgb|hsl/i.test(line)) expect(line.trim()).toMatch(/^--/);
     }
