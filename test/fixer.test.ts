@@ -1,15 +1,19 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUDGET_USED, createFixer, feedbackText, SHELL_RULE } from '../src/agents/fixer.js';
 import type { LamplighterConfig } from '../src/config.js';
 import { fillPin, pinFileFor, pinSlug } from '../src/guards.js';
 import { effectKey, Journal, type JsonObject, type OnceHandlers } from '../src/journal.js';
 import type { StepContext, StepResults } from '../src/steps.js';
-import { fakeTirion, FIXED_SOURCE, journalText, makeTarget, passingRun, pinText, redSuite, seedTarget, SOURCE, stepContext } from './target-repo.js';
+import { fakeTirion, FIXED_SOURCE, issue, journalText, makeTarget, passingRun, pinText, REAL_CLONE_LIMIT_MS, redSuite, seedTarget, SOURCE, stepContext } from './target-repo.js';
 import { targetConfig, timeOutOnce, tirionOk, TOKEN, type Seed, type Target, type TirionAction } from './target-repo.js';
 
+vi.setConfig({ testTimeout: REAL_CLONE_LIMIT_MS, hookTimeout: REAL_CLONE_LIMIT_MS });
+
 let seed: Seed;
+/** The usual pin, committed once in the seed: a commit takes nine git processes. */
+let pin: string;
 let cfg: LamplighterConfig;
 let t: Target;
 let pinFile: string;
@@ -57,7 +61,11 @@ function expectCleanJournal(): void {
 }
 
 beforeAll(async () => {
-  seed = await seedTarget(targetConfig());
+  const config = targetConfig();
+  seed = await seedTarget(config);
+  put(seed.dir, pinFileFor(config, issue()), pinText(3, 5));
+  pin = (await seed.workspace.snapshot({ parent: seed.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
+  await seed.workspace.checkout(seed.baseSha);
 });
 
 afterAll(() => seed.cleanup());
@@ -228,11 +236,8 @@ describe('pin', () => {
 
 describe('fix', () => {
   let results: StepResults;
-  let pin: string;
 
-  beforeEach(async () => {
-    put(t.dir, pinFile, pinText(3, 5));
-    pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
+  beforeEach(() => {
     results = { brief: BRIEF, pin: { commit: pin, file: pinFile, sessionId: 'session-p', attempts: 1 } };
   });
 
@@ -346,8 +351,6 @@ describe('attempt.refused', () => {
 
   it('journals a refused fix attempt with its step', async () => {
     passingRun(t);
-    put(t.dir, pinFile, pinText(3, 5));
-    const pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
     cfg.limits.fixAttempts = 1;
     const { fixer } = fixerWith([(dir) => put(dir, 'lib/a.js', SOURCE.replace('i++) {', 'i++) { // NOSONAR'))]);
     await fixer.fix(stepContext(t.journal, t.task, 'fix', { ...results, pin: { commit: pin, file: pinFile, sessionId: 's', attempts: 1 } }));
@@ -367,8 +370,6 @@ describe('a command that runs out of time', () => {
     passingRun(t);
     const results: StepResults = { brief: BRIEF };
     if (step === 'fix') {
-      put(t.dir, pinFile, pinText(3, 5));
-      const pin = (await t.workspace.snapshot({ parent: t.baseSha, ref: 'refs/lamplighter/test/pin', message: 'pin' }))!;
       results.pin = { commit: pin, file: pinFile, sessionId: 's', attempts: 1 };
     }
     const [command, name, file, text] =

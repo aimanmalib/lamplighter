@@ -2,9 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCommand } from '../src/exec.js';
 import { Workspace, WorkspaceError, type WorkspaceOptions } from '../src/workspace.js';
+import { REAL_CLONE_LIMIT_MS } from './target-repo.js';
+
+vi.setConfig({ testTimeout: REAL_CLONE_LIMIT_MS, hookTimeout: REAL_CLONE_LIMIT_MS });
 
 let root: string;
 let home: string;

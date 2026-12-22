@@ -13,6 +13,9 @@ import {
 
 const shipped = JSON.parse(readFileSync('lamplighter.config.json', 'utf8')) as LamplighterConfig;
 let dir: string;
+// The first check compiles the schema, once per process and before any test's clock runs: 0.3 s of processor time became
+// more than 5 s on a busy machine.
+validateConfig(shipped);
 
 function clone(): Record<string, any> {
   return structuredClone(shipped) as unknown as Record<string, any>;
