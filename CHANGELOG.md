@@ -13,3 +13,4 @@ Built from 22 December 2026 for the Night Shift hackathon.
 - The morning report in Markdown and HTML, in English and Malay.
 - `npm run verify`, which checks a night against its journal, SonarQube and GitHub.
 - `npm run ledger`, which counts from git who wrote the code.
+- `scripts/sonar-visibility.sh`: makes each SonarQube project public once its GitHub repository is public, then checks its gate as an anonymous visitor.
