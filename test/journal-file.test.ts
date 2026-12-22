@@ -37,7 +37,7 @@ describe('readJournal', () => {
     expect(read.torn).toBe(true);
     expect(read.check.ok).toBe(true);
     expect(read.check.rootHash).toBe(journal.head());
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
     expect(existsSync(join(dir, TORN_FILE))).toBe(false);
     // The strict check of the report still refuses it.
     expect(verifyChain(file).ok).toBe(false);
@@ -54,7 +54,7 @@ describe('readJournal', () => {
     const read = readJournal(dir);
     expect(read.entries).toHaveLength(1);
     expect(read.check).toMatchObject({ ok: false, firstBadSeq: 1, reason: 'hash does not recompute' });
-    expect(readFileSync(file)).toEqual(before);
+    expect(readFileSync(file).equals(before)).toBe(true);
   });
 
   it('gives no entries and a failed check for a missing file', () => {

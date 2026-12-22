@@ -212,8 +212,8 @@ describe('runCrew', () => {
     const log = readFileSync(join(dir, LOG_FILE));
     expect(await runCrew(cfg, 'n1', r.deps())).toEqual({ reason: 'queue-empty', report: REPORT });
     expect(r.builds()).toBe(1);
-    expect(readFileSync(join(dir, JOURNAL_FILE))).toEqual(journal);
-    expect(readFileSync(join(dir, LOG_FILE))).toEqual(log);
+    expect(readFileSync(join(dir, JOURNAL_FILE)).equals(journal)).toBe(true);
+    expect(readFileSync(join(dir, LOG_FILE)).equals(log)).toBe(true);
     expect(readFileSync(join(dir, REPORT[0]), 'utf8')).toContain(lastHash(dir));
   });
 
@@ -227,7 +227,7 @@ describe('runCrew', () => {
     const r = rig();
     const deps = r.deps();
     await expect(runCrew(crewConfig(), 'n1', deps)).rejects.toBeInstanceOf(CrewLockError);
-    expect(readFileSync(join(dir, JOURNAL_FILE))).toEqual(before);
+    expect(readFileSync(join(dir, JOURNAL_FILE)).equals(before)).toBe(true);
     expect(existsSync(join(dir, LOG_FILE))).toBe(false);
     expect(r.builds()).toBe(0);
     expect(deps.env).toEqual(secrets());
