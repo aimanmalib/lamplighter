@@ -14,6 +14,14 @@
       "queue-empty": "tiada lagi isu yang dibenarkan",
       "other": "sebab tidak direkodkan"
     },
+    "street": {
+      "heading": "Jalan pada waktu malam",
+      "caption": "Satu lampu bagi setiap isu, mengikut urutan krew menyiapkannya. Setiap bahagian jalan ialah satu jam.",
+      "merged": "menyala: digabung",
+      "skipped": "gelap: dilangkau",
+      "needsYou": "bendera: perlukan anda",
+      "plug": "putus: palam dicabut"
+    },
     "summary": {
       "heading": "Ringkasan pelapor",
       "missing": "Ringkasan tidak disertakan: {problem}.",

@@ -14,6 +14,14 @@
       "queue-empty": "no allowed issue was left",
       "other": "reason not recorded"
     },
+    "street": {
+      "heading": "The street at night",
+      "caption": "One lamp for each issue, in the order the crew finished them. Each stretch of street is one hour.",
+      "merged": "lit: merged",
+      "skipped": "dark: skipped",
+      "needsYou": "flag: needs you",
+      "plug": "gap: plug pulled"
+    },
     "summary": {
       "heading": "The reporter's summary",
       "missing": "The summary was left out: {problem}.",

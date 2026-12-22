@@ -263,7 +263,57 @@ describe('renderers', () => {
     expect(html).toContain('<td class="wrap" data-label="Where">');
     expect(html).not.toMatch(/<td class="wrap" data-label="(?:Issue|Time)"/);
     expect(html).not.toMatch(/<script|<link|<img|<iframe|url\(|http:\/\//i);
-    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^https:\/\//);
+    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) expect(href).toMatch(/^(?:https:\/\/|#lamp-(?:merged|skipped|needsYou|plug)$)/);
+  });
+
+  it('draw the same marks in the same order in Markdown and HTML', () => {
+    const doc = build(fullNight().w.journal.entries());
+    expect(doc.street).toBeDefined();
+    const md = toMarkdown(doc);
+    const html = toHtml(doc, 'en');
+    const block = md.slice(md.indexOf('```text\n') + 8, md.indexOf('\n```\n'));
+    const signs: Record<string, string> = { '*': 'merged', '.': 'skipped', '!': 'needsYou', '/': 'plug' };
+    const fromMd = block.split('\n').map((line) => {
+      const [label, marks = ''] = line.split('  ');
+      return [label, ...marks.split(' ').filter((m) => m !== '').map((m) => signs[m])].join(' ');
+    });
+    const fromHtml = [...html.matchAll(/<li class="hour"><span class="lamps">(.*?)<\/span><span class="clock">([^<]*)<\/span><\/li>/g)].map(
+      ([, lamps, label]) => [label, ...[...lamps!.matchAll(/<span class="lamp (\w+)"/g)].map((m) => m[1])].join(' '),
+    );
+    expect(fromHtml).toEqual(fromMd);
+    expect(fromMd.join(' ')).toMatch(/merged/);
+    // B merged and needs you: one lamp, a flag.
+    expect(fromMd.join(' ').match(/merged/g)).toHaveLength(1);
+    expect(md.indexOf('```text')).toBeLessThan(md.indexOf('## '));
+    expect(md).toContain('`*` lit: merged, `.` dark: skipped, `!` flag: needs you, `/` gap: plug pulled');
+    expect(html).toContain('aria-label="lit: merged, 22:40"');
+  });
+
+  it('hold the only h1 in the night head, and draw nothing for an empty journal', () => {
+    const html = toHtml(build(fullNight().w.journal.entries()), 'en');
+    const head = html.slice(html.indexOf('<header class="night">'), html.indexOf('</header>'));
+    expect(head).toMatch(/<h1>/);
+    expect(head).toContain('<figure class="street" role="group" aria-label="The street at night">');
+    expect(html.slice(html.indexOf('</header>')).match(/<h1[ >]/g)).toBeNull();
+    expect(html.indexOf('</header>')).toBeLessThan(html.indexOf('<main>'));
+    const empty = build([]);
+    expect(empty.street).toBeUndefined();
+    const emptyHtml = toHtml(empty, 'en');
+    expect(emptyHtml).toContain('<header class="night">');
+    expect(emptyHtml).not.toContain('<svg');
+    expect(toMarkdown(empty)).not.toContain('```');
+  });
+
+  it('escape a hostile street label', () => {
+    const doc = build(fullNight().w.journal.entries());
+    const evil = '"><script>alert(1)</script>';
+    doc.street!.hours[0]!.marks[0]!.label = evil;
+    doc.street!.heading = evil;
+    doc.street!.legend[0]!.text = evil;
+    const html = toHtml(doc, 'en');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).toContain('aria-label="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+    expect(toMarkdown(doc)).not.toMatch(/(?<!\\)<script/);
   });
 
   it('style every colour through custom properties and stack tables on narrow screens', () => {
