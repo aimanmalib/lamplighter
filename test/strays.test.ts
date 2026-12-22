@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { stopStrays, StrayError } from '../src/strays.js';
 
+// The tests with real processes read the whole process table of the machine at least twice each, thousands of entries on a
+// shared one, so their time grows with the machine and not with the code. The scan itself gives up after 20 rounds.
+const REAL_TABLE_LIMIT_MS = 60_000;
+
 let root: string;
 const children: ChildProcess[] = [];
 
@@ -136,7 +140,7 @@ describe('stopStrays with a fake process table', () => {
   });
 });
 
-describe.skipIf(!existsSync('/proc/self/cwd'))('stopStrays with real processes', () => {
+describe.skipIf(!existsSync('/proc/self/cwd'))('stopStrays with real processes', { timeout: REAL_TABLE_LIMIT_MS }, () => {
   function sleeper(cwd: string): Promise<ChildProcess> {
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { cwd, stdio: 'ignore' });
     children.push(child);

@@ -8,7 +8,9 @@ import { verifyNight } from '../src/verify.js';
 
 // The real scripts/clock-out.sh in a temporary git repository with a tag, a HOME of its own and an env -i like
 // environment. The tracked dist/cli.js is a fake that records its calls and follows <state>/scenario.json.
-const LIMIT_MS = 30_000;
+// Four nights run at once, each with git, bash and Node processes; the complete one also runs the real npm twice. That is 13 s
+// in an ordinary run of the suite and was 29 s with four busy loops on each core.
+const LIMIT_MS = 90_000;
 const MODEL_KEY = 'fake-model-key-for-tests';
 const SONAR_TOKEN = 'fake-sonar-token-for-tests';
 const made: string[] = [];
