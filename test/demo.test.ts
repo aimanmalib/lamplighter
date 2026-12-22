@@ -72,7 +72,7 @@ function argsOf(r: Result): string[] {
   return r.calls.map((c) => c.args);
 }
 
-const install = ['npm ci --no-audit --no-fund --loglevel=error', 'npm run -s build'];
+const install = ['npm ci --ignore-scripts --no-audit --no-fund --loglevel=error', 'npm run -s build'];
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'lamplighter-demo-'));
@@ -198,7 +198,7 @@ describe('demo/run.sh', () => {
   it('removes every token from what it starts and says so', () => {
     makeNight(join(root, nightName));
     const r = run();
-    expect(r.calls.length).toBe(4);
+    expect(r.calls).toHaveLength(4);
     expect(r.calls.every((c) => c.tokens === 'none')).toBe(true);
     expect(r.stdout).toContain('no token is used');
   });

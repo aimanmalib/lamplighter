@@ -59,7 +59,7 @@ run_step() {
 }
 
 step_build() {
-  npm ci --no-audit --no-fund --loglevel=error || return
+  npm ci --ignore-scripts --no-audit --no-fund --loglevel=error || return
   npm run -s build || return
 }
 
