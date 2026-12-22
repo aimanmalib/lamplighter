@@ -51,6 +51,8 @@ function sectionHtml(section: Section): string[] {
 }
 
 // The lamps, 16 by 48 units with the ground at y = 48, told apart by shape; colours come from the classes alone.
+// The plug is 16 by 50: it hangs over the 2 px ground line of its hour, covers it, and carries it on as a cable at
+// y = 49 up to the plug, then from the socket on; plug and socket face each other across a clear gap.
 const POST = '<rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/>';
 const CAP = '<path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/>';
 const LANTERN = 'M3.5 5.5H12.5L10.5 13H5.5Z';
@@ -60,20 +62,26 @@ const DRAWINGS: Readonly<Record<MarkKind, string>> = {
   skipped: OUTLINED,
   needsYou: `${OUTLINED}<path class="flag" d="M8.75 16 15 19 8.75 22Z"/>`,
   plug: [
-    '<path class="cable" d="M0 44H3.5M16 44H13"/>',
-    '<rect class="iron" x="3.5" y="41.5" width="3" height="5" rx="0.5"/>',
-    '<path class="pin" d="M6.5 42.75H8.5M6.5 45.25H8.5"/>',
-    '<rect class="glass" x="10.5" y="41" width="2.5" height="6" rx="0.5"/>',
+    '<path class="cable" d="M0 49H2.5M16 49H13.5"/>',
+    '<rect class="iron" x="2.5" y="40" width="4" height="10" rx="0.75"/>',
+    '<path class="pin" d="M6.5 43H8.5M6.5 47H8.5"/>',
+    '<rect class="glass" x="10.5" y="38.5" width="3" height="11" rx="0.75"/>',
   ].join(''),
+};
+const VIEW_BOXES: Readonly<Record<MarkKind, string>> = {
+  merged: '0 0 16 48',
+  skipped: '0 0 16 48',
+  needsYou: '0 0 16 48',
+  plug: '0 0 16 50',
 };
 
 function sprite(): string {
-  const symbols = MARK_KINDS.map((kind) => `<symbol id="lamp-${kind}" viewBox="0 0 16 48">${DRAWINGS[kind]}</symbol>`);
+  const symbols = MARK_KINDS.map((kind) => `<symbol id="lamp-${kind}" viewBox="${VIEW_BOXES[kind]}">${DRAWINGS[kind]}</symbol>`);
   return `<svg class="sprite" aria-hidden="true" focusable="false">${symbols.join('')}</svg>`;
 }
 
 function lampArt(kind: MarkKind): string {
-  return `<svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-${escapeHtml(kind)}"/></svg>`;
+  return `<svg aria-hidden="true" viewBox="${VIEW_BOXES[kind]}"><use href="#lamp-${escapeHtml(kind)}"/></svg>`;
 }
 
 function markHtml(kind: MarkKind, label: string): string {

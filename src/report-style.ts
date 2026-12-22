@@ -58,10 +58,10 @@ p { margin: 0.5rem 0; }
 .lead { color: var(--muted); }
 a { color: var(--link); text-decoration-color: var(--link); text-underline-offset: 0.15em; }
 a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; margin: 0.5rem 0; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; margin: 0.5rem 0; }
 dl > div { display: contents; }
 dt, dd { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
-dt { color: var(--muted); }
+dt { color: var(--muted); padding-right: 1rem; }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
@@ -78,16 +78,17 @@ th { background: var(--panel); font-weight: 600; }
 .sprite .glass.lit { fill: var(--gas); }
 .sprite .glow { fill: var(--gas); opacity: 0.2; }
 .sprite .flag { fill: var(--flag); }
-.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 1.5; }
-.sprite .pin { fill: none; stroke: var(--iron); stroke-width: 0.75; }
+.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 2; }
+.sprite .pin { fill: none; stroke: var(--iron); stroke-width: 1; }
 .street { margin: 1.5rem 0 0; max-width: 100%; }
 .hours { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 0; row-gap: 0.75rem; }
 .hour { flex: 1 1 auto; min-width: 3.5rem; max-width: 100%; display: flex; flex-direction: column; }
 .lamps {
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-start;
-  min-height: 3rem; padding: 0 0.25rem; border-bottom: 2px solid var(--iron);
+  box-sizing: content-box; min-height: 3rem; padding: 0 0.25rem; border-bottom: 2px solid var(--iron);
 }
 .lamp { display: block; flex: none; width: 1rem; height: 3rem; }
+.lamp.plug { height: calc(3rem + 2px); margin-bottom: -2px; background: var(--night); }
 .lamp svg { display: block; width: 100%; height: 100%; }
 .clock {
   position: relative; padding: 0.2rem 0 0 0.3rem;

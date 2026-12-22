@@ -304,6 +304,18 @@ describe('renderers', () => {
     expect(toMarkdown(empty)).not.toContain('```');
   });
 
+  it('break the ground line with the plug: a cable from edge to edge, plug and socket apart', () => {
+    const html = toHtml(build(fullNight().w.journal.entries()), 'en');
+    const symbol = /<symbol id="lamp-plug" viewBox="0 0 16 50">(.*?)<\/symbol>/.exec(html)?.[1];
+    expect(symbol).toBeDefined();
+    expect(symbol).toContain('<path class="cable" d="M0 49H2.5M16 49H13.5"/>');
+    const heights = [...symbol!.matchAll(/height="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(10);
+    expect(html).toContain('<span class="key plug"><svg aria-hidden="true" viewBox="0 0 16 50">');
+    expect(html).toMatch(/<span class="lamp plug"[^>]*><svg aria-hidden="true" viewBox="0 0 16 50">/);
+    expect(html).toContain('<symbol id="lamp-merged" viewBox="0 0 16 48">');
+  });
+
   it('escape a hostile street label', () => {
     const doc = build(fullNight().w.journal.entries());
     const evil = '"><script>alert(1)</script>';
@@ -332,6 +344,15 @@ describe('renderers', () => {
     expect(REPORT_STYLE).toContain('table { position: relative; }');
     expect(REPORT_STYLE).toContain('system-ui');
     expect(REPORT_STYLE).not.toMatch(/backdrop-filter|animation|transition|text-transform|uppercase/);
+    // Every ground line of a row on one level: the border does not count inside the minimum height.
+    expect(REPORT_STYLE).toMatch(/\.lamps \{[^}]*box-sizing: content-box; min-height: 3rem;[^}]*border-bottom: 2px solid var\(--iron\);/);
+    // The plug hangs over the ground line, hides it, and its cable carries it on at the same thickness.
+    expect(REPORT_STYLE).toContain('.lamp.plug { height: calc(3rem + 2px); margin-bottom: -2px; background: var(--night); }');
+    expect(REPORT_STYLE).toContain('.sprite .cable { fill: none; stroke: var(--iron); stroke-width: 2; }');
+    // The lines under the numbers list run unbroken: no column gap, the term keeps its distance by padding.
+    expect(REPORT_STYLE).toMatch(/dl \{[^}]*gap: 0;/);
+    expect(REPORT_STYLE).not.toMatch(/dl \{[^}]*gap: 0 /);
+    expect(REPORT_STYLE).toContain('dt { color: var(--muted); padding-right: 1rem; }');
     for (const line of REPORT_STYLE.split('\n')) {
       if (/#[0-9a-f]{3,8}\b|rgb|hsl/i.test(line)) expect(line.trim()).toMatch(/^--/);
     }
