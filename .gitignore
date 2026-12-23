@@ -30,5 +30,6 @@ node_modules/
 !/video/hyperframes.json
 !/video/scenes.tmpl
 !/video/make-template.py
+!/video/issue-steps.py
 !/video/capture/
 !/video/JANA.json

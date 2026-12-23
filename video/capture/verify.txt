@@ -1,0 +1,15 @@
+$ node dist/cli.js verify runs/2026-12-22-night-1
+
+...
+pass  hours: 6.03 hours from 2026-12-22T11:01:35.874Z to 2026-12-22T17:03:29.416Z; at least 6 required
+pass  hands: no event or actor starts with human
+pass  repeats: side effects repeated 0, steps repeated 0
+pass  drills: 3 of 3 planned drills pulled, every one resumed
+pass  receipts: 38 merges, each after a green receipt for its commit at most 60 s old
+...
+pass  gate #22: gate OK on 29e4d3bebe9c
+pass  merge #22: merged as 89d4e2f2106d, head 29e4d3bebe9c
+pass  issue #22: issue AaKaAJDif2dBKbidciHW is CLOSED FIXED on master
+...
+pass  unlisted: 38 pull requests merged into master during the night, all of them in the journal
+124 checks: 123 pass, 0 FAIL, 1 note, 0 skip; 38 merges checked

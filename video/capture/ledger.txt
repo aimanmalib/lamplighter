@@ -1,17 +1,17 @@
 $ npm run ledger
 
 lines below src/ at HEAD written in a Tirion session (git blame, commit trailer Tirion-Session):
-src/         8118 of 8118 lines by Tirion, 100.0 %
+src/         8209 of 8209 lines by Tirion, 100.0 %
 src/agents/  1114 of 1114 lines by Tirion, 100.0 %
-total: 9232 of 9232 lines, Tirion share 100.0 % (needs 80.0 %)
+total: 9323 of 9323 lines, Tirion share 100.0 % (needs 80.0 %)
 A squashed commit counts as a whole; hand edits are listed in docs/BUILD-LEDGER.md.
 commits without a session (0):
-sessions (43):
+sessions (47):
   sess_d3b210ad9e143583  001-core-config-journal.attempt1  failed, 1 tool calls, $0.12
   sess_d3b210ad9e143583  001-core-config-journal.attempt2  failed, 0 tool calls, $0.27
   sess_d13425d2b03ba012  001-core-config-journal.attempt3  failed, 2 tool calls, $0.08
   sess_1cbec53d6cf9d6f5  001-core-config-journal  failed, 26 tool calls, $1.04
   sess_062eb048aaf11f81  001b-sonar-fixes  completed, 8 tool calls, $0.41
 ...
-total cost of the sessions: $48.06
+total cost of the sessions: $49.50
 ledger passed
