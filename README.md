@@ -223,6 +223,8 @@ cp docs/examples/on-end-webhook.sh ~/.local/state/lamplighter/on-end
 
 Claude Code wrote the task briefs that Tirion executed and reviewed the diffs; direct edits are listed in docs/BUILD-LEDGER.md.
 
+ElevenLabs (eleven_v3) read the narration of the demo film.
+
 ## Credits
 
 The target is [markdown-it](https://github.com/markdown-it/markdown-it) by Vitaly Puzrin and Alex Kocharin, under the MIT licence. Its history and licence are kept in the mirror. Lamplighter depends on [`@future-agi/omega-core`](https://github.com/future-agi/omega) (Apache-2.0) and [Ajv](https://github.com/ajv-validator/ajv) (MIT).

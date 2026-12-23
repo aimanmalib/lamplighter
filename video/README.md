@@ -20,3 +20,4 @@ Sources of the film. The rendered files, the voice and the fonts stay out of the
 | Run log at 20:10 | [`capture/night-1-plug.txt`](capture/night-1-plug.txt): seven lines of the run log of `night-1`, in order |
 | `npm run plug -- --step 5` | [`capture/plug.txt`](capture/plug.txt): one take on 22 December 2026, without the colour codes |
 | The check of the night | [`capture/verify.txt`](capture/verify.txt): lines of [`VERIFY.txt`](../runs/2026-12-22-night-1/VERIFY.txt) in order; `...` marks what is left out |
+| The narration | ElevenLabs (eleven_v3) read the `baca` text of [`skrip.json`](skrip.json) |
