@@ -5,18 +5,28 @@
 <p align="center"><a href="https://sonarcloud.io/summary/new_code?id=aimanmalib_lamplighter"><img src="https://sonarcloud.io/api/project_badges/measure?project=aimanmalib_lamplighter&amp;metric=alert_status" alt="SonarQube quality gate of the crew"></a> <a href="package.json"><img src="https://img.shields.io/badge/node-22-12261F" alt="Node.js 22"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-12261F" alt="Licence: Apache-2.0"></a></p>
 
 <p align="center"><b>A night crew of AI agents that fixes small SonarQube issues and merges only what it can prove.</b><br>
-<a href="#try-to-break-it"><b>offline demo: kill it yourself</b></a> · <a href="#how-to-run-a-night">run a night</a> · <a href="#limits">limits</a> · <a href="docs/configuration.md">configuration</a> · <a href="docs/decisions">decisions</a><br>
+<a href="#try-to-break-it"><b>offline demo: kill it yourself</b></a> · <a href="runs/2026-12-22-night-1/rendered/MORNING-REPORT.md">morning report</a> · <a href="runs/2026-12-22-night-1/run.log">run log</a> · <a href="#how-to-run-a-night">run a night</a> · <a href="#limits">limits</a> · <a href="docs/configuration.md">configuration</a> · <a href="docs/decisions">decisions</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a></p>
 
-In the last rehearsal the crew was killed once, resumed at step 4 of 6, and merged 2 fixes that SonarQube then closed.
+In one untouched night of 6.03 hours the crew merged 38 fixes, and SonarQube confirmed all 38 issues closed. It was killed three times and repeated no finished work.
 
-<p align="center"><img src="docs/images/morning-report-desktop.png" width="838" alt="Morning report of rehearsal 4: a street at night with one lamp for each issue, two lit for merged fixes, one dark for a skipped issue, and a gap in the ground where the plug was pulled"></p>
+<p align="center"><img src="docs/images/morning-report-desktop.png" width="838" alt="Morning report of night-1: a street with one lamp for each of 43 issues, 38 lit for merged fixes, 2 dark for skipped issues, 3 flags for issues that need a person, and 3 gaps where the plug was pulled"></p>
 
 Every team has a backlog of small code issues that nobody gets to. AI agents can fix many of them overnight. The hard part comes in the morning: you did not watch, so why would you trust what they merged?
 
 Lamplighter answers with evidence. A fix is merged only with a test that passes on the old code and on the new code, a green SonarQube gate for exactly the commit being merged, and a line in a hash-chained journal. What cannot be proved is not merged. It goes under "Needs you" in the morning report.
 
 Built for the [Night Shift AI Hackathon](https://www.wemakedevs.org/hackathons/nightshift) by WeMakeDevs, Sonar and Future AGI. [Tirion](https://github.com/tirioncode/tirion) wrote the code and is the crew's Fixer. The agents run on [Omega](https://github.com/future-agi/omega).
+
+## Judges in 2 minutes
+
+| Criterion | Where to look |
+| --- | --- |
+| How well you used Tirion and SonarQube | [Build ledger](docs/BUILD-LEDGER.md): each brief with its Tirion session. [Merged pull requests](https://github.com/aimanmalib/lamplighter-markdown-it/pulls?q=is%3Apr+is%3Amerged), each behind the default SonarQube gate |
+| How well you used Omega | [How Lamplighter uses Omega](#how-lamplighter-uses-omega), with the file for each part |
+| How well the two tools work together | [`src/agents/gatekeeper.ts`](src/agents/gatekeeper.ts), the only code that merges. It refused [pull request 24](https://github.com/aimanmalib/lamplighter-markdown-it/pull/24) that night |
+| Would a real team leave this running? | [Morning report](runs/2026-12-22-night-1/rendered/MORNING-REPORT.md), [what a night costs](#what-a-night-costs), [before you leave it running](#before-you-leave-it-running) |
+| Demo video | In production. Until it is here, `bash demo/run.sh` shows the plug test live |
 
 ## Try to break it
 
@@ -28,7 +38,7 @@ cd lamplighter
 bash demo/run.sh
 ```
 
-It takes about a minute. The script installs and builds, then checks the recorded night in `runs/` offline (if your copy has none, it says so and goes on). Last, it runs the plug test, which you can repeat with `npm run plug`. The test starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
+It takes about a minute. The script installs and builds, then checks [the recorded night](runs/2026-12-22-night-1/README.md) offline. Last, it runs the plug test, which you can repeat with `npm run plug`. The test starts a rehearsal crew, kills it with a real `SIGKILL` in the middle of a step, starts it again, and counts what was done twice:
 
 ```text
 step 4 of 6 (verify) started
@@ -75,24 +85,52 @@ Each issue is one Omega workflow with a checkpoint after every step. Before a re
 
 The target is [a mirror of markdown-it](https://github.com/aimanmalib/lamplighter-markdown-it), chosen [by a fixed rule](docs/decisions/0005-target-selection.md). Nothing is sent to the upstream project.
 
-## Results so far
+## How Lamplighter uses Omega
 
-These are rehearsals on the real target, with real merges. All were shorter than an hour, so none of them counts as a night.
+| Part of Omega | Used for | File |
+| --- | --- | --- |
+| `defineWorkflow`, `toolStep` | The six steps of one issue | [`src/workflow.ts`](src/workflow.ts) |
+| `OmegaRuntime`, `AgentWorkflowRunner` | Running those steps and resuming them | [`src/workflow.ts`](src/workflow.ts) |
+| `runAgent` | The Planner and the Reporter | [`src/llm.ts`](src/llm.ts) |
+| `CommandSubagentRunner` | Tirion as a subagent of the crew | [`src/tirion.ts`](src/tirion.ts) |
+| Workflow checkpoints | Going on after a crash, in a new process | [`src/checkpoint.ts`](src/checkpoint.ts), [decision 3](docs/decisions/0003-omega-workflow-and-resume.md) |
 
-| Rehearsal | Merged | Closed by SonarQube | Skipped | Needs you | Drills survived | Open issues |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0 | 0 | 0 | 9 | 1 of 1 | 282 to 282 |
-| 2 | 3 | 3 | 0 | 4 | 1 of 1 | 282 to 279 |
-| 3 | 3 | 3 | 0 | 1 | 1 of 1 | 279 to 276 |
-| 4 | 2 | 2 | 1 | 0 | 1 of 1 | 276 to 274 |
+On `night-1` that was 43 workflows with [43 checkpoint files](runs/2026-12-22-night-1/checkpoints), and 3 of them were resumed after a kill.
 
-- **Rehearsal 1 merged nothing.** Tirion answered, but its shell sandbox could not start. The crew pushed nothing and asked for help nine times. The evening check now has to [run a command](docs/decisions/0015-ready-must-run-a-command.md), not only get an answer.
-- **Rehearsal 2 blamed good fixes.** The target's speed tests fail now and then on a busy machine, also on unchanged code. A red suite is now [run again on the same commit](docs/decisions/0016-a-red-suite-is-asked-again.md), and the report counts it.
-- **Rehearsal 3 was refused once.** The tests passed but the gate was `ERROR`, so the Gatekeeper left [pull request 9](https://github.com/aimanmalib/lamplighter-markdown-it/pull/9) open.
+## The first full night
 
-The first full night is tag `night-1`, started on 22 December 2026 at 19:00 (UTC+8). [What counts as a night](docs/decisions/0017-what-counts-as-the-first-night.md) was written down before it began: at least six hours, untouched, and `verify` has to pass. It is published as it ends, good or bad.
+`night-1` ran from 19:01 on 22 December 2026 to 01:03 on 23 December (UTC+8). [What counts as a night](docs/decisions/0017-what-counts-as-the-first-night.md) was written down before it began: at least six hours, untouched, and `verify` has to pass.
+
+| `night-1` | Count |
+| --- | --- |
+| Issues picked up | 43 |
+| Merged, and closed by SonarQube | 38 |
+| Skipped, with a reason | 2 |
+| Needs you | 3 |
+| Fix attempts thrown away | 2 |
+| Test suite runs that were red, then green on the same commit | 12 |
+| Planned kills survived | 3 of 3 |
+| Open issues, before and after | 274 to 235 |
+
+[The online check](runs/2026-12-22-night-1/VERIFY.txt) made 124 checks: 123 passed, none failed, and one is a note about the longest quiet time.
+
+- **Three issues were left for a person.** Two fixes passed the tests, but the gate was `ERROR` for maintainability, so pull requests [24](https://github.com/aimanmalib/lamplighter-markdown-it/pull/24) and [32](https://github.com/aimanmalib/lamplighter-markdown-it/pull/32) stay open. For the third issue every fix broke the test suite.
+- **It stopped because the queue was empty,** about two minutes after the sixth hour. The rules did not allow most of the 235 issues that remain.
+- **The rehearsals before it went worse.** The first one merged nothing, because Tirion's shell sandbox could not start. The evening check now has to [run a command](docs/decisions/0015-ready-must-run-a-command.md). The second blamed good fixes for the target's unsteady speed tests. A red suite is now [run again on the same commit](docs/decisions/0016-a-red-suite-is-asked-again.md).
 
 <p align="center"><img src="docs/images/morning-report-mobile.png" width="300" alt="The same morning report on a phone"></p>
+
+## What a night costs
+
+`night-1` cost USD 10.41 in model calls, about USD 0.27 for each merged fix. That includes the fixes that were not merged.
+
+| Role | Calls | USD |
+| --- | --- | --- |
+| Fixer (Tirion) | 83 | 9.76 |
+| Planner | 43 | 0.64 |
+| Reporter | 1 | 0.01 |
+
+These are the `costUsdMicros` fields of [the journal](runs/2026-12-22-night-1/run.jsonl), added up. To use another model, change `models` in [`lamplighter.config.json`](lamplighter.config.json): `planner` and `reporter` take `provider:model`, and `tirion` takes a provider, a model and the name of the variable that holds its key. Every night so far used Claude Opus 5.5.
 
 ## Tests and evidence
 
@@ -100,12 +138,12 @@ The first full night is tag `night-1`, started on 22 December 2026 at 19:00 (UTC
 | --- | --- |
 | A crash repeats no finished work | `npm run plug`, or [`test/resume.test.ts`](test/resume.test.ts), which kills the crew in each of the six steps |
 | No merge without a green gate | [`src/agents/gatekeeper.ts`](src/agents/gatekeeper.ts) and [its tests](test/gatekeeper.test.ts). One test fails if any other file can merge |
-| A night happened as reported | `npm run verify -- <night>` checks the hash chain, the length, the drills, and asks SonarQube and GitHub about each merge |
-| Tirion wrote the crew | `npm run ledger` counts the lines of `src/` with git: 9,230 of 9,230 come from Tirion sessions. Briefs are in [`build/briefs`](build/briefs), raw results in [`build/tirion`](build/tirion) |
+| The night happened as reported | `npm run verify -- runs/2026-12-22-night-1` checks the hash chain, the length, the drills, and asks SonarQube and GitHub about each merge |
+| Tirion wrote the crew | `npm run ledger` counts the lines of `src/` with git: 9,323 of 9,323 come from Tirion sessions. Briefs are in [`build/briefs`](build/briefs), raw results in [`build/tirion`](build/tirion) |
 | The crew meets its own standard | [SonarQube project of the crew](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter): default gate, unchanged |
 | The target improves | [SonarQube project of the target](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter-markdown-it) |
 
-`npm test` ran 755 tests in 50 files, all green, from a clean copy of tag `night-1` on 22 December 2026.
+On 23 December 2026 the suite, `npm test`, ran 904 tests in 55 files from a fresh clone. All passed.
 
 ## How to run a night
 
@@ -134,6 +172,19 @@ For the commands below, set `LAMPLIGHTER_STATE=~/.local/state/lamplighter` so th
 | `npm run ledger` | Count who wrote the code |
 | `npm run night -- <night>` | The crew alone, without the supervisor |
 | `npm run drill -- <night>` | The process that kills it at the planned times |
+
+### Before you leave it running
+
+1. **Choose the rules.** `rules.allow` is all the crew may touch. Start with a few rules whose fixes you would approve without a discussion.
+2. **Keep the diffs small.** `limits.maxChangedLines` and `limits.maxChangedFiles` refuse a larger fix.
+3. **Set the ceiling.** The crew starts no new issue once the night has cost `night.maxUsd`. `night.maxUsdPerTask` is the limit for one issue.
+4. **Know what "Needs you" means.** The crew could not prove that fix, so it did not merge it. The report gives the reason and the pull request, if there is one.
+5. **Know how to stop it.** `touch ~/.local/state/lamplighter/STOP` ends the night before the next issue, and the report is still written. Remove the file before the next night.
+6. **Give it to cron.** Tag the commit first, then add a line like this one, with your own path, date and tag:
+
+```cron
+0 22 5 1 * $HOME/lamplighter/scripts/clock-out.sh night-2 >> $HOME/night-2.out 2>&1
+```
 
 ### Settings you are likely to change
 
