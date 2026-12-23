@@ -1,0 +1,48 @@
+diff --git a/src/markdownit.ts b/src/markdownit.ts
+index adc0d170..c097fefd 100644
+--- a/src/markdownit.ts
++++ b/src/markdownit.ts
+@@ -156,7 +156,7 @@ class MarkdownIt {
+       // We don't encode unknown schemas, because it's likely that we encode
+       // something we shouldn't (e.g. `skype:name` treated as `skype:host`)
+       //
+-      if (!parsed.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed.protocol) >= 0) {
++      if (!parsed.protocol || RECODE_HOSTNAME_FOR.includes(parsed.protocol)) {
+         try {
+           parsed.hostname = punycode.toASCII(parsed.hostname)
+         } catch (er) { /**/ }
+diff --git a/test/markdown-it/lamplighter-s7765-455fec31.test.mjs b/test/markdown-it/lamplighter-s7765-455fec31.test.mjs
+new file mode 100644
+index 00000000..7c1e62fc
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-455fec31.test.mjs
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++
++describe('MarkdownIt#normalizeLink hostname recoding (pin)', function () {
++  const md = markdownit()
++
++  it('punycodes the hostname for a known protocol', function () {
++    assert.strictEqual(md.normalizeLink('http://пример.рф/'), 'http://xn--e1afmkfd.xn--p1ai/')
++    assert.strictEqual(md.normalizeLink('https://пример.рф/a'), 'https://xn--e1afmkfd.xn--p1ai/a')
++    assert.strictEqual(md.normalizeLink('mailto:user@пример.рф'), 'mailto:user@xn--e1afmkfd.xn--p1ai')
++  })
++
++  it('punycodes the hostname when there is no protocol', function () {
++    assert.strictEqual(md.normalizeLink('//пример.рф/'), '//xn--e1afmkfd.xn--p1ai/')
++  })
++
++  it('does not punycode the hostname for an unknown protocol, only percent-encodes it', function () {
++    assert.strictEqual(
++      md.normalizeLink('foo://пример.рф/'),
++      'foo://%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80.%D1%80%D1%84/'
++    )
++    assert.strictEqual(md.normalizeLink('skype:пример'), 'skype:%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80')
++  })
++
++  it('leaves ASCII hostnames unchanged', function () {
++    assert.strictEqual(md.normalizeLink('http://example.com/'), 'http://example.com/')
++  })
++})

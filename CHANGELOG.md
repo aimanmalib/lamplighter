@@ -15,3 +15,4 @@ Built from 22 December 2026 for the Night Shift hackathon.
 - `npm run ledger`, which counts from git who wrote the code.
 - `scripts/sonar-visibility.sh`: makes each SonarQube project public once its GitHub repository is public, then checks its gate as an anonymous visitor.
 - `demo/run.sh`: one command that checks the recorded night offline and runs the plug test, from a fresh clone without a token.
+- `runs/2026-12-22-night-1`: the first full night as recorded, with its online check, the merged diffs and the report rendered again.

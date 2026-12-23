@@ -1,0 +1,114 @@
+19:01 crew: drill 1 of 3 planned for 2026-12-22T12:10:22.000Z
+19:01 crew: drill 2 of 3 planned for 2026-12-22T13:42:38.000Z
+19:01 crew: drill 3 of 3 planned for 2026-12-22T15:41:48.000Z
+19:01 night: night started, deadline 2026-12-22T23:01:35.874Z
+19:01 night: queue filled with 44 issues
+19:01 night: picked up typescript:S1854 in src/rules_inline/image.ts line 41 (1 of 44)
+19:11 night: task finished: merged · 0 repeated side effects
+19:11 night: picked up typescript:S1854 in src/rules_inline/link.ts line 10 (2 of 44)
+19:20 night: task finished: merged · 0 repeated side effects
+19:20 night: picked up typescript:S1854 in src/rules_inline/link.ts line 39 (3 of 44)
+19:27 night: task finished: merged · 0 repeated side effects
+19:28 night: picked up typescript:S4138 in src/parser_inline.ts line 78 (4 of 44)
+19:35 night: task finished: merged · 0 repeated side effects
+19:35 night: picked up typescript:S4138 in src/parser_inline.ts line 82 (5 of 44)
+19:43 night: task finished: merged · 0 repeated side effects
+19:43 night: picked up typescript:S4138 in src/rules_core/linkify.ts line 75 (6 of 44)
+19:51 night: task finished: merged · 0 repeated side effects
+19:51 night: picked up typescript:S4138 in src/rules_core/smartquotes.ts line 66 (7 of 44)
+19:57 night: task finished: merged · 0 repeated side effects
+19:57 night: picked up typescript:S4138 in src/rules_inline/emphasis.ts line 19 (8 of 44)
+19:57 night: task finished: skipped · 0 repeated side effects
+19:57 night: picked up typescript:S6353 in src/common/utils.ts line 81 (9 of 44)
+20:05 night: task finished: merged · 0 repeated side effects
+20:05 night: picked up typescript:S6353 in src/rules_inline/entity.ts line 7 (10 of 44)
+20:10 drill: plug pulled (SIGKILL pid 2867951), planned for 2026-12-22T12:10:22.000Z
+20:10 night: night resumed after 10 started tasks
+20:10 night: resumed from step 4 of 6 (verify)
+20:16 night: task finished: merged · 0 repeated side effects
+20:16 night: picked up typescript:S7765 in src/common/utils.ts line 106 (11 of 44)
+20:24 night: task finished: merged · 0 repeated side effects
+20:24 night: picked up typescript:S7765 in src/common/utils.ts line 115 (12 of 44)
+20:31 night: task finished: merged · 0 repeated side effects
+20:31 night: dropped AaKaAJDif2dBKbidciHX: no longer open
+20:31 night: picked up typescript:S7765 in src/markdownit.ts line 159 (13 of 43)
+20:37 night: task finished: merged · 0 repeated side effects
+20:37 night: picked up typescript:S7765 in src/markdownit.ts line 188 (14 of 43)
+20:41 fixer: suite failed 1 of 2 runs on the same commit: reference with multiline label, Markdown-it, Pathological sequences speed
+20:47 verifier: suite failed 1 of 2 runs on the same commit: unclosed <!--, <?, <!A, <![CDATA[, empty lines in deeply nested lists, Cmark, emphasis **_* pattern, linkify emails separated by softbreaks
+20:49 night: task finished: needs-you · 0 repeated side effects
+20:49 night: picked up typescript:S7765 in src/markdownit.ts line 322 (15 of 43)
+20:56 night: task finished: merged · 0 repeated side effects
+20:56 night: picked up typescript:S7765 in src/markdownit.ts line 346 (16 of 43)
+21:05 night: task finished: merged · 0 repeated side effects
+21:05 night: picked up typescript:S7765 in src/ruler.ts line 71 (17 of 43)
+21:14 night: task finished: merged · 0 repeated side effects
+21:14 night: picked up typescript:S7765 in src/rules_block/fence.ts line 34 (18 of 43)
+21:18 fixer: suite failed 1 of 2 runs on the same commit: unclosed <!--, <?, <!A, <![CDATA[, Cmark, Pathological sequences speed
+21:21 verifier: suite failed 1 of 2 runs on the same commit: emphasis **_* pattern, Markdown-it, Pathological sequences speed
+21:24 night: task finished: merged · 0 repeated side effects
+21:24 night: picked up typescript:S7765 in src/rules_block/table.ts line 116 (19 of 43)
+21:32 night: task finished: merged · 0 repeated side effects
+21:32 night: picked up typescript:S7765 in src/rules_core/normalize.ts line 13 (20 of 43)
+21:37 verifier: suite failed 1 of 2 runs on the same commit: reference with multiline title, Markdown-it, Pathological sequences speed
+21:42 drill: plug pulled (SIGKILL pid 168324), planned for 2026-12-22T13:42:38.000Z
+21:42 night: night resumed after 20 started tasks
+21:42 night: resumed from step 6 of 6 (record)
+21:45 night: task finished: merged · 0 repeated side effects
+21:45 night: picked up typescript:S7765 in src/rules_core/normalize.ts line 16 (21 of 43)
+21:48 fixer: suite failed 1 of 2 runs on the same commit: linkify emails separated by softbreaks, Markdown-it, Pathological sequences speed
+21:55 night: task finished: merged · 0 repeated side effects
+21:55 night: picked up typescript:S7741 in src/rules_block/reference.ts line 231 (22 of 43)
+21:59 night: task finished: needs-you · 0 repeated side effects
+21:59 night: picked up typescript:S7741 in src/rules_inline/image.ts line 87 (23 of 43)
+22:08 night: task finished: merged · 0 repeated side effects
+22:08 night: picked up typescript:S7741 in src/rules_inline/link.ts line 85 (24 of 43)
+22:20 night: task finished: merged · 0 repeated side effects
+22:20 night: picked up typescript:S7780 in src/common/html_re.ts line 12 (25 of 43)
+22:22 night: task finished: needs-you · 0 repeated side effects
+22:22 night: picked up typescript:S7780 in src/common/html_re.ts line 16 (26 of 43)
+22:30 night: task finished: merged · 0 repeated side effects
+22:30 night: picked up typescript:S7780 in src/common/html_re.ts line 18 (27 of 43)
+22:40 night: task finished: merged · 0 repeated side effects
+22:40 night: picked up typescript:S7780 in src/common/html_re.ts line 20 (28 of 43)
+22:49 night: task finished: merged · 0 repeated side effects
+22:49 night: picked up typescript:S7780 in src/common/html_re.ts line 22 (29 of 43)
+22:56 night: task finished: merged · 0 repeated side effects
+22:56 night: picked up typescript:S7780 in src/common/utils.ts line 148 (30 of 43)
+23:02 verifier: suite failed 1 of 2 runs on the same commit: unclosed <!--, <?, <!A, <![CDATA[, Cmark, linkify emails separated by softbreaks, Markdown-it, Pathological sequences speed
+23:06 night: task finished: merged · 0 repeated side effects
+23:06 night: picked up typescript:S7780 in src/rules_block/html_block.ts line 20 (31 of 43)
+23:18 night: task finished: merged · 0 repeated side effects
+23:18 night: picked up typescript:S7780 in src/rules_block/html_block.ts line 21 (32 of 43)
+23:21 fixer: suite failed 1 of 2 runs on the same commit: nested strong emph, Cmark, Pathological sequences speed
+23:26 night: task finished: merged · 0 repeated side effects
+23:26 night: picked up typescript:S7781 in src/rules_core/normalize.ts line 16 (33 of 43)
+23:34 night: task finished: merged · 0 repeated side effects
+23:34 night: picked up typescript:S7781 in src/rules_core/replacements.ts line 65 (34 of 43)
+23:42 drill: plug pulled (SIGKILL pid 2027933), planned for 2026-12-22T15:41:48.000Z
+23:42 night: night resumed after 34 started tasks
+23:42 night: resumed from step 6 of 6 (record)
+23:45 night: task finished: merged · 0 repeated side effects
+23:45 night: picked up typescript:S7781 in src/rules_inline/backticks.ts line 57 (35 of 43)
+23:55 night: task finished: merged · 0 repeated side effects
+23:55 night: picked up typescript:S6594 in src/rules_inline/entity.ts line 21 (36 of 43)
+00:03 night: task finished: merged · 0 repeated side effects
+00:03 night: picked up typescript:S6594 in src/rules_inline/entity.ts line 35 (37 of 43)
+00:12 night: task finished: merged · 0 repeated side effects
+00:12 night: picked up typescript:S6594 in src/rules_inline/html_inline.ts line 77 (38 of 43)
+00:16 fixer: suite failed 1 of 2 runs on the same commit: linkify emails separated by softbreaks, reference with multiline title, reference with multiline label, Markdown-it, Pathological sequences speed
+00:23 night: task finished: merged · 0 repeated side effects
+00:23 night: picked up typescript:S7755 in src/rules_block/table.ts line 185 (39 of 43)
+00:33 night: task finished: merged · 0 repeated side effects
+00:33 night: picked up typescript:S7778 in src/rules_block/table.ts line 164 (40 of 43)
+00:33 night: task finished: skipped · 0 repeated side effects
+00:33 night: picked up typescript:S7718 in src/markdownit.ts line 162 (41 of 43)
+00:38 verifier: suite failed 1 of 2 runs on the same commit: unclosed <!--, <?, <!A, <![CDATA[, Cmark, Pathological sequences speed
+00:41 verifier: suite failed 1 of 2 runs on the same commit: reference with multiline title, reference with multiline label, Markdown-it, Pathological sequences speed
+00:46 night: task finished: merged · 0 repeated side effects
+00:46 night: picked up typescript:S7718 in src/markdownit.ts line 191 (42 of 43)
+00:51 verifier: suite failed 1 of 2 runs on the same commit: reference with multiline title, Markdown-it, Pathological sequences speed
+00:55 night: task finished: merged · 0 repeated side effects
+00:55 night: picked up typescript:S1871 in src/renderer.ts line 252 (43 of 43)
+01:03 night: task finished: merged · 0 repeated side effects
+01:03 night: night finished: queue-empty · merged 38, skipped 2, needs you 3

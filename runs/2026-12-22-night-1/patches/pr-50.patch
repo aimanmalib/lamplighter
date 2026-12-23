@@ -1,0 +1,51 @@
+diff --git a/src/markdownit.ts b/src/markdownit.ts
+index 799d4f3..6e5463a 100644
+--- a/src/markdownit.ts
++++ b/src/markdownit.ts
+@@ -188,7 +188,7 @@ class MarkdownIt {
+       if (!parsed.protocol || RECODE_HOSTNAME_FOR.indexOf(parsed.protocol) >= 0) {
+         try {
+           parsed.hostname = punycode.toUnicode(parsed.hostname)
+-        } catch (er) { /**/ }
++        } catch (error_) { /**/ }
+       }
+     }
+ 
+diff --git a/test/markdown-it/lamplighter-s7718-76d4e9f7.test.mjs b/test/markdown-it/lamplighter-s7718-76d4e9f7.test.mjs
+new file mode 100644
+index 0000000..9c8e1ee
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7718-76d4e9f7.test.mjs
+@@ -0,0 +1,32 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import punycode from 'punycode.js'
++import MarkdownIt from '../../src/markdownit.ts'
++
++describe('MarkdownIt#normalizeLinkText punycode handling (pin)', function () {
++  it('decodes punycode hostnames to unicode', function () {
++    const md = new MarkdownIt()
++    assert.strictEqual(md.normalizeLinkText('http://xn--n3h.com/'), 'http://☃.com/')
++  })
++
++  it('silently swallows punycode.toUnicode errors and keeps the hostname', function () {
++    const md = new MarkdownIt()
++    const original = punycode.toUnicode
++    let calls = 0
++    punycode.toUnicode = function () {
++      calls++
++      throw new RangeError('Invalid input')
++    }
++    try {
++      let result
++      assert.doesNotThrow(function () {
++        result = md.normalizeLinkText('http://xn--n3h.com/')
++      })
++      assert.strictEqual(calls, 1)
++      assert.strictEqual(typeof result, 'string')
++      assert.strictEqual(result, 'http://xn--n3h.com/')
++    } finally {
++      punycode.toUnicode = original
++    }
++  })
++})

@@ -1,0 +1,50 @@
+diff --git a/src/markdownit.ts b/src/markdownit.ts
+index c097fefd..dccd88ac 100644
+--- a/src/markdownit.ts
++++ b/src/markdownit.ts
+@@ -319,7 +319,7 @@ class MarkdownIt {
+ 
+     result = result.concat(this.inline.ruler2.enable(list, true))
+ 
+-    const missed = list.filter((name) => result.indexOf(name) < 0)
++    const missed = list.filter((name) => !result.includes(name))
+ 
+     if (missed.length && !ignoreInvalid) {
+       throw new Error(`MarkdownIt. Failed to enable unknown rule(s): ${missed}`)
+diff --git a/test/markdown-it/lamplighter-s7765-d0697e54.test.mjs b/test/markdown-it/lamplighter-s7765-d0697e54.test.mjs
+new file mode 100644
+index 00000000..1cee52de
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-d0697e54.test.mjs
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import MarkdownIt from '../../src/index.ts'
++
++describe('MarkdownIt.enable (pin)', function () {
++  it('throws for unknown rules', function () {
++    const md = new MarkdownIt()
++    assert.throws(
++      () => md.enable(['sub_unknown']),
++      (err) => err.message.includes('Failed to enable unknown rule(s): sub_unknown')
++    )
++  })
++
++  it('lists only the unknown rules when mixed with known ones', function () {
++    const md = new MarkdownIt()
++    assert.throws(
++      () => md.enable(['emphasis', 'nope']),
++      (err) => err.message.endsWith('Failed to enable unknown rule(s): nope')
++    )
++  })
++
++  it('returns the instance for a known rule', function () {
++    const md = new MarkdownIt()
++    assert.strictEqual(md.enable('emphasis'), md)
++  })
++
++  it('does not throw for unknown rules when ignoreInvalid is set', function () {
++    const md = new MarkdownIt()
++    assert.strictEqual(md.enable(['emphasis', 'nope'], true), md)
++  })
++})

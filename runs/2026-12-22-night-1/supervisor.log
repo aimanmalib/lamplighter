@@ -1,0 +1,17 @@
+2026-12-22T11:00:07.107Z supervisor: night night-1 starts from commit 6c371479705b
+2026-12-22T11:01:09.401Z supervisor: installed and built commit 6c371479705b
+2026-12-22T11:01:29.396Z supervisor: ready: everything the crew needs answers
+2026-12-22T11:01:29.400Z supervisor: crew started (start 1)
+2026-12-22T11:01:29.404Z supervisor: drill started
+2026-12-22T12:10:22.592Z supervisor: crew ended: killed by SIGKILL after 4133 s
+2026-12-22T12:10:22.655Z supervisor: starting it again in 5 s
+2026-12-22T12:10:27.782Z supervisor: crew started (start 2)
+2026-12-22T13:42:38.564Z supervisor: crew ended: killed by SIGKILL after 5531 s
+2026-12-22T13:42:38.570Z supervisor: starting it again in 5 s
+2026-12-22T13:42:43.585Z supervisor: crew started (start 3)
+2026-12-22T15:41:48.964Z supervisor: crew ended: killed by SIGKILL after 7145 s
+2026-12-22T15:41:48.973Z supervisor: starting it again in 5 s
+2026-12-22T15:41:49.190Z supervisor: drill ended: exit code 0 after 16820 s
+2026-12-22T15:41:54.024Z supervisor: crew started (start 4)
+2026-12-22T17:03:34.239Z supervisor: crew ended: exit code 0 after 4900 s
+2026-12-22T17:03:34.253Z supervisor: night night-1 finished

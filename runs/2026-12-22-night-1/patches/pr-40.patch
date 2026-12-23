@@ -1,0 +1,65 @@
+diff --git a/src/rules_block/html_block.ts b/src/rules_block/html_block.ts
+index de7b382f..2b849415 100644
+--- a/src/rules_block/html_block.ts
++++ b/src/rules_block/html_block.ts
+@@ -17,7 +17,7 @@ const HTML_SEQUENCES: Array<[
+   [/^<\?/, /\?>/, true],
+   [/^<![A-Za-z]/, />/, true],
+   [/^<!\[CDATA\[/, /\]\]>/, true],
+-  [new RegExp(`^</?(${block_names.join('|')})(?=([ \\t]|/?>|$))`, 'i'), /^$/, true],
++  [new RegExp(String.raw`^</?(${block_names.join('|')})(?=([ \t]|/?>|$))`, 'i'), /^$/, true],
+   [new RegExp(`${HTML_OPEN_CLOSE_TAG_RE.source}[ \\t]*$`), /^$/, false]
+ ]
+ 
+diff --git a/test/markdown-it/lamplighter-s7780-b59b3b4d.test.mjs b/test/markdown-it/lamplighter-s7780-b59b3b4d.test.mjs
+new file mode 100644
+index 00000000..ff24d367
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7780-b59b3b4d.test.mjs
+@@ -0,0 +1,46 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++import html_block from '../../src/rules_block/html_block.ts'
++
++describe('rules_block html_block type-6 open pattern (pin)', function () {
++  const md = markdownit({ html: true })
++
++  function runRule (src, silent) {
++    const state = new md.block.State(src, md, {}, [])
++    const ok = html_block(state, 0, state.lineMax, silent)
++    return { ok, tokens: state.tokens }
++  }
++
++  it('ends a block-name html block at the first blank line', function () {
++    assert.strictEqual(md.render('<div>\nfoo\n\nbar'), '<div>\nfoo\n<p>bar</p>\n')
++    const { ok, tokens } = runRule('<div>\nfoo\n\nbar', false)
++    assert.strictEqual(ok, true)
++    assert.strictEqual(tokens[0].type, 'html_block')
++    assert.strictEqual(tokens[0].content, '<div>\nfoo\n')
++  })
++
++  it('accepts a tab after the tag name', function () {
++    assert.strictEqual(md.render('<div\tclass="x"> text\nfoo'), '<div\tclass="x"> text\nfoo')
++    assert.strictEqual(runRule('<div\tclass="x"> text', true).ok, true)
++  })
++
++  it('accepts space, closing tags, self-closing and end of line', function () {
++    assert.strictEqual(md.render('<div class="x"> text'), '<div class="x"> text')
++    assert.strictEqual(md.render('</div>'), '</div>')
++    assert.strictEqual(md.render('</div> text'), '</div> text')
++    assert.strictEqual(md.render('<hr/> text'), '<hr/> text')
++    assert.strictEqual(md.render('<DIV> text'), '<DIV> text')
++    assert.strictEqual(runRule('<div', true).ok, true)
++  })
++
++  it('does not treat a longer tag name as a block name', function () {
++    assert.strictEqual(md.render('<divx> text'), '<p><divx> text</p>\n')
++    assert.strictEqual(runRule('<divx> text', true).ok, false)
++    assert.strictEqual(md.render('a\n<divx>'), '<p>a\n<divx></p>\n')
++  })
++
++  it('lets a block-name tag interrupt a paragraph', function () {
++    assert.strictEqual(md.render('a\n<div>'), '<p>a</p>\n<div>')
++  })
++})

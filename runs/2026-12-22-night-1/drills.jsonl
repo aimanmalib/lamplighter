@@ -1,0 +1,6 @@
+{"n":1,"phase":"pulling","pid":2867951,"plannedAt":"2026-12-22T12:10:22.000Z","at":"2026-12-22T12:10:22.468Z"}
+{"n":1,"phase":"pulled","pid":2867951,"signal":"SIGKILL","plannedAt":"2026-12-22T12:10:22.000Z","at":"2026-12-22T12:10:22.726Z"}
+{"n":2,"phase":"pulling","pid":168324,"plannedAt":"2026-12-22T13:42:38.000Z","at":"2026-12-22T13:42:38.406Z"}
+{"n":2,"phase":"pulled","pid":168324,"signal":"SIGKILL","plannedAt":"2026-12-22T13:42:38.000Z","at":"2026-12-22T13:42:38.414Z"}
+{"n":3,"phase":"pulling","pid":2027933,"plannedAt":"2026-12-22T15:41:48.000Z","at":"2026-12-22T15:41:48.693Z"}
+{"n":3,"phase":"pulled","pid":2027933,"signal":"SIGKILL","plannedAt":"2026-12-22T15:41:48.000Z","at":"2026-12-22T15:41:48.954Z"}

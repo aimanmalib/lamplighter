@@ -1,0 +1,51 @@
+diff --git a/src/common/utils.ts b/src/common/utils.ts
+index 8dce7eb4..34e06cfb 100644
+--- a/src/common/utils.ts
++++ b/src/common/utils.ts
+@@ -112,7 +112,7 @@ function unescapeMd (str: string) {
+  * destinations, link titles, and fenced code info strings.
+  */
+ function unescapeAll (str: string) {
+-  if (str.indexOf('\\') < 0 && str.indexOf('&') < 0) { return str }
++  if (!str.includes('\\') && !str.includes('&')) { return str }
+ 
+   return str.replace(UNESCAPE_ALL_RE, function (match, escaped, entity) {
+     if (escaped) { return escaped }
+diff --git a/test/markdown-it/lamplighter-s7765-b724384f.test.mjs b/test/markdown-it/lamplighter-s7765-b724384f.test.mjs
+new file mode 100644
+index 00000000..cd7b35cb
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-b724384f.test.mjs
+@@ -0,0 +1,32 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import * as utils from '../../src/common/utils.ts'
++
++describe('utils.unescapeAll (pin)', function () {
++  const unescapeAll = utils.unescapeAll
++
++  it('returns strings without a backslash or ampersand unchanged', function () {
++    assert.strictEqual(unescapeAll('plain text'), 'plain text')
++    assert.strictEqual(unescapeAll(''), '')
++  })
++
++  it('decodes backslash escapes', function () {
++    assert.strictEqual(unescapeAll('a\\*b'), 'a*b')
++    assert.strictEqual(unescapeAll('a\\b'), 'a\\b')
++  })
++
++  it('decodes named and numeric entities', function () {
++    assert.strictEqual(unescapeAll('&amp;'), '&')
++    assert.strictEqual(unescapeAll('&#x41;'), 'A')
++    assert.strictEqual(unescapeAll('&#65;'), 'A')
++  })
++
++  it('keeps an ampersand that is not a valid entity', function () {
++    assert.strictEqual(unescapeAll('a & b'), 'a & b')
++    assert.strictEqual(unescapeAll('&nosuchentity;'), '&nosuchentity;')
++  })
++
++  it('handles a backslash and an entity together', function () {
++    assert.strictEqual(unescapeAll('\\*&amp;'), '*&')
++  })
++})

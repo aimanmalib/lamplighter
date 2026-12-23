@@ -1,0 +1,140 @@
+{
+  "$schema": "./lamplighter.config.schema.json",
+  "target": {
+    "repo": "aimanmalib/lamplighter-markdown-it",
+    "sonarProject": "aimanmalib_lamplighter-markdown-it",
+    "baseBranch": "master",
+    "install": "npm ci",
+    "test": "npm test",
+    "coverage": "npm run coverage",
+    "commandTimeoutSeconds": 600,
+    "sources": ["src/"],
+    "lcov": "coverage/lcov.info",
+    "pinFile": "test/markdown-it/lamplighter-{slug}.test.mjs",
+    "pinTest": "node --test {pinFile}",
+    "pinCoverage": "npx --no-install c8 --include 'src/**' -r lcov node --test --test-reporter=dot {pinFile}"
+  },
+  "sonar": {
+    "host": "https://sonarcloud.io",
+    "organization": "aimanmalib",
+    "tokenEnv": "SONAR_TOKEN",
+    "gate": "default (do not change)",
+    "scanTimeoutSeconds": 600,
+    "requestTimeoutSeconds": 30,
+    "poll": { "intervalSeconds": 3, "timeoutSeconds": 300 },
+    "mcp": { "name": "sonarqube", "url": "https://api.sonarcloud.io/mcp", "readOnly": true }
+  },
+  "github": {
+    "command": "gh",
+    "branchPrefix": "lamplighter/",
+    "timeoutSeconds": 120,
+    "committer": { "name": "Lamplighter", "email": "crew@lamplighter.invalid" }
+  },
+  "tirion": {
+    "command": "tirion",
+    "timeoutSeconds": 900,
+    "killGraceSeconds": 30,
+    "permissionMode": "fail-on-ask",
+    "retryExitCodes": [75]
+  },
+  "night": {
+    "minHours": 6,
+    "maxHours": 12,
+    "until": "08:00+08:00",
+    "maxTasks": 60,
+    "maxUsd": 100,
+    "maxUsdPerTask": 4,
+    "stepAttempts": 2,
+    "maxConsecutiveFailures": 3,
+    "retryDelaySeconds": 60,
+    "pauseSeconds": 900,
+    "rescanSeconds": 1800
+  },
+  "rules": {
+    "allow": [
+      "typescript:S1481",
+      "typescript:S1128",
+      "typescript:S1854",
+      "typescript:S3504",
+      "typescript:S4138",
+      "typescript:S1066",
+      "typescript:S6582",
+      "typescript:S6353",
+      "typescript:S7765",
+      "typescript:S7741",
+      "typescript:S7780",
+      "typescript:S7781",
+      "typescript:S6594",
+      "typescript:S7755",
+      "typescript:S6557",
+      "typescript:S7778",
+      "typescript:S7718",
+      "typescript:S1871"
+    ],
+    "deny": [
+      "typescript:S7758",
+      "typescript:S3776",
+      "typescript:S7757",
+      "typescript:S1444",
+      "typescript:S7786",
+      "typescript:S3358",
+      "typescript:S1135",
+      "typescript:S6661",
+      "typescript:S7773",
+      "typescript:S7723",
+      "javascript:S2699",
+      "javascript:S2187"
+    ]
+  },
+  "limits": {
+    "maxChangedLines": 40,
+    "maxChangedFiles": 2,
+    "testRuns": 2,
+    "pinAttempts": 2,
+    "fixAttempts": 2,
+    "maxPinLines": 120,
+    "maxBriefWords": 150,
+    "excerptLines": 40,
+    "feedbackLines": 40,
+    "suiteReruns": 3,
+    "maxReceiptAgeSeconds": 60,
+    "maxNarrativeWords": 120
+  },
+  "models": {
+    "tirion": { "provider": "anthropic", "model": "claude-opus-5-5", "keyEnv": "ANTHROPIC_API_KEY" },
+    "planner": "anthropic:claude-opus-5-5",
+    "reporter": "anthropic:claude-opus-5-5"
+  },
+  "drills": {
+    "enabled": true,
+    "count": 3,
+    "seed": 22,
+    "waitForStepSeconds": 600,
+    "minStepSeconds": 5
+  },
+  "plug": {
+    "stepMs": 400,
+    "step": 4
+  },
+  "ledger": {
+    "minTirionShare": 0.8
+  },
+  "supervisor": {
+    "restartDelaySeconds": 5,
+    "readyAttempts": 5,
+    "readyDelaySeconds": 60,
+    "quickFailureSeconds": 30,
+    "quickFailures": 5,
+    "quickFailureDelaySeconds": 60,
+    "graceMinutes": 60
+  },
+  "paths": {
+    "state": "state",
+    "secretsFile": "state/secrets.env",
+    "runs": "runs",
+    "workspace": "workspace"
+  },
+  "stopFile": "state/STOP",
+  "locale": "en",
+  "timeZone": "Asia/Kuala_Lumpur"
+}

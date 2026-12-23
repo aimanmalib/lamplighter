@@ -1,0 +1,125 @@
+pass  chain: 1499 lines, root hash 341404d891da9b9d4ed05aacbfa2c6d58cd78d6b92c6571067f4f9d65e5395ce
+pass  hours: 6.03 hours from 2026-12-22T11:01:35.874Z to 2026-12-22T17:03:29.416Z; at least 6 required
+note  silence: longest time without a journal line: 5.8 minutes, from 2026-12-22T12:41:50.912Z to 2026-12-22T12:47:37.596Z
+pass  hands: no event or actor starts with human
+pass  repeats: side effects repeated 0, steps repeated 0
+pass  drills: 3 of 3 planned drills pulled, every one resumed
+pass  receipts: 38 merges, each after a green receipt for its commit at most 60 s old
+pass  report: MORNING-REPORT.md names root hash 341404d891da9b9d4ed05aacbfa2c6d58cd78d6b92c6571067f4f9d65e5395ce
+pass  checksums: 52 files match SHA256SUMS
+pass  gate #12: gate OK on f1cc02f9cd5b
+pass  merge #12: merged as db79246d8c0b, head f1cc02f9cd5b
+pass  issue #12: issue AaKaAJBSf2dBKbidciFI is CLOSED FIXED on master
+pass  gate #13: gate OK on b35fdafaf1c3
+pass  merge #13: merged as 6ec88e75208a, head b35fdafaf1c3
+pass  issue #13: issue AaKaAJB4f2dBKbidciFX is CLOSED FIXED on master
+pass  gate #14: gate OK on 6c11e1f82294
+pass  merge #14: merged as 800db8a9315d, head 6c11e1f82294
+pass  issue #14: issue AaKaAJB4f2dBKbidciFb is CLOSED FIXED on master
+pass  gate #15: gate OK on 2172073fcfe8
+pass  merge #15: merged as e2063c942e52, head 2172073fcfe8
+pass  issue #15: issue AaKaAJESf2dBKbidciH7 is CLOSED FIXED on master
+pass  gate #16: gate OK on c906d61ec498
+pass  merge #16: merged as 92698255720c, head c906d61ec498
+pass  issue #16: issue AaKaAJESf2dBKbidciH8 is CLOSED FIXED on master
+pass  gate #17: gate OK on 58cf19ae935e
+pass  merge #17: merged as 5977ca524b1c, head 58cf19ae935e
+pass  issue #17: issue AaKaAJDCf2dBKbidciG2 is CLOSED FIXED on master
+pass  gate #18: gate OK on 4f455c89e795
+pass  merge #18: merged as ec3e00f0a216, head 4f455c89e795
+pass  issue #18: issue AaKaAJDIf2dBKbidciG3 is CLOSED FIXED on master
+pass  gate #19: gate OK on dc479eb6e59d
+pass  merge #19: merged as ec7f398640a7, head dc479eb6e59d
+pass  issue #19: issue AaKaAJDif2dBKbidciHT is CLOSED FIXED on master
+pass  gate #20: gate OK on a70a76d2417c
+pass  merge #20: merged as 56195f24a6bb, head a70a76d2417c
+pass  issue #20: issue AaKaAJBzf2dBKbidciFQ is CLOSED FIXED on master
+pass  gate #21: gate OK on efbb90954abe
+pass  merge #21: merged as f029a1e91952, head efbb90954abe
+pass  issue #21: issue AaKaAJDif2dBKbidciHV is CLOSED FIXED on master
+pass  gate #22: gate OK on 29e4d3bebe9c
+pass  merge #22: merged as 89d4e2f2106d, head 29e4d3bebe9c
+pass  issue #22: issue AaKaAJDif2dBKbidciHW is CLOSED FIXED on master
+pass  gate #23: gate OK on 798a33b5f829
+pass  merge #23: merged as 8a29ad49b96c, head 798a33b5f829
+pass  issue #23: issue AaKaAJEAf2dBKbidciHg is CLOSED FIXED on master
+pass  gate #25: gate OK on 91e5e2bfff2d
+pass  merge #25: merged as 0e85e05f9424, head 91e5e2bfff2d
+pass  issue #25: issue AaKaAJEAf2dBKbidciHl is CLOSED FIXED on master
+pass  gate #26: gate OK on 87867b9ecc42
+pass  merge #26: merged as 12988cff642f, head 87867b9ecc42
+pass  issue #26: issue AaKaAJEAf2dBKbidciHm is CLOSED FIXED on master
+pass  gate #27: gate OK on f919cb30cc5e
+pass  merge #27: merged as 8d32f00a4765, head f919cb30cc5e
+pass  issue #27: issue AaKaAJEdf2dBKbidciIB is CLOSED FIXED on master
+pass  gate #28: gate OK on 82a60d7a68bd
+pass  merge #28: merged as bc9b7f52f84a, head 82a60d7a68bd
+pass  issue #28: issue AaKaAJCkf2dBKbidciGb is CLOSED FIXED on master
+pass  gate #29: gate OK on 745e2d334c16
+pass  merge #29: merged as 478d4404b75e, head 745e2d334c16
+pass  issue #29: issue AaKaAJCpf2dBKbidciGn is CLOSED FIXED on master
+pass  gate #30: gate OK on fdf041d5543c
+pass  merge #30: merged as dc98eec76fc7, head fdf041d5543c
+pass  issue #30: issue AaKaAJCzf2dBKbidciGv is CLOSED FIXED on master
+pass  gate #31: gate OK on 177693768900
+pass  merge #31: merged as 36e6683054bb, head 177693768900
+pass  issue #31: issue AaKaAJCzf2dBKbidciGw is CLOSED FIXED on master
+pass  gate #33: gate OK on e29cdfb31d81
+pass  merge #33: merged as 5768c904993a, head e29cdfb31d81
+pass  issue #33: issue AaKaAJBSf2dBKbidciFM is CLOSED FIXED on master
+pass  gate #34: gate OK on e3e166c769a3
+pass  merge #34: merged as 6f89a09db9e2, head e3e166c769a3
+pass  issue #34: issue AaKaAJB4f2dBKbidciFf is CLOSED FIXED on master
+pass  gate #35: gate OK on e6d38ee51387
+pass  merge #35: merged as e83ffabe0ce6, head e6d38ee51387
+pass  issue #35: issue AaKaAJD5f2dBKbidciHc is CLOSED FIXED on master
+pass  gate #36: gate OK on 25b3fa581988
+pass  merge #36: merged as 38b3adcba4b3, head 25b3fa581988
+pass  issue #36: issue AaKaAJD5f2dBKbidciHd is CLOSED FIXED on master
+pass  gate #37: gate OK on 126edd7b17a2
+pass  merge #37: merged as 24d6bfd3a8af, head 126edd7b17a2
+pass  issue #37: issue AaKaAJD5f2dBKbidciHe is CLOSED FIXED on master
+pass  gate #38: gate OK on 0552baa47d23
+pass  merge #38: merged as 79adc96618d7, head 0552baa47d23
+pass  issue #38: issue AaKaAJD5f2dBKbidciHf is CLOSED FIXED on master
+pass  gate #39: gate OK on 105d4b920143
+pass  merge #39: merged as 9db7ea8e9864, head 105d4b920143
+pass  issue #39: issue AaKaAJDif2dBKbidciHY is CLOSED FIXED on master
+pass  gate #40: gate OK on c2f39ee38f02
+pass  merge #40: merged as 0402b78eb4f4, head c2f39ee38f02
+pass  issue #40: issue AaKaAJCff2dBKbidciGV is CLOSED FIXED on master
+pass  gate #41: gate OK on 2078d45ddb72
+pass  merge #41: merged as fc7f3b055469, head 2078d45ddb72
+pass  issue #41: issue AaKaAJCff2dBKbidciGW is CLOSED FIXED on master
+pass  gate #42: gate OK on 3f92518e309d
+pass  merge #42: merged as a44d2ae492ca, head 3f92518e309d
+pass  issue #42: issue AaKaAJCzf2dBKbidciGx is CLOSED FIXED on master
+pass  gate #43: gate OK on 04dd5ede4dea
+pass  merge #43: merged as ffb9c03adc55, head 04dd5ede4dea
+pass  issue #43: issue AaKaAJC8f2dBKbidciG0 is CLOSED FIXED on master
+pass  gate #44: gate OK on 262b3be62d4e
+pass  merge #44: merged as b979440cd638, head 262b3be62d4e
+pass  issue #44: issue AaKaAJASf2dBKbidciEf is CLOSED FIXED on master
+pass  gate #45: gate OK on 27737971fa4a
+pass  merge #45: merged as 7b81a6f91e2d, head 27737971fa4a
+pass  issue #45: issue AaKaAJBzf2dBKbidciFU is CLOSED FIXED on master
+pass  gate #46: gate OK on 179acdd8558f
+pass  merge #46: merged as a4882813e3e7, head 179acdd8558f
+pass  issue #46: issue AaKaAJBzf2dBKbidciFV is CLOSED FIXED on master
+pass  gate #47: gate OK on 400269667af4
+pass  merge #47: merged as ac0bd6b46fd2, head 400269667af4
+pass  issue #47: issue AaKaAJAef2dBKbidciEr is CLOSED FIXED on master
+pass  gate #48: gate OK on 84af7e626787
+pass  merge #48: merged as 268175103d72, head 84af7e626787
+pass  issue #48: issue AaKaAJCpf2dBKbidciGq is CLOSED FIXED on master
+pass  gate #49: gate OK on 42363998a12f
+pass  merge #49: merged as a2f38d5292fc, head 42363998a12f
+pass  issue #49: issue AaKaAJEAf2dBKbidciHh is CLOSED FIXED on master
+pass  gate #50: gate OK on b921a4f99c55
+pass  merge #50: merged as 2866f5ee20e8, head b921a4f99c55
+pass  issue #50: issue AaKaAJEAf2dBKbidciHj is CLOSED FIXED on master
+pass  gate #51: gate OK on a09be533d5b4
+pass  merge #51: merged as a23371cb6f55, head a09be533d5b4
+pass  issue #51: issue AaKaAJEMf2dBKbidciH4 is CLOSED FIXED on master
+pass  unlisted: 38 pull requests merged into master during the night, all of them in the journal
+124 checks: 123 pass, 0 FAIL, 1 note, 0 skip; 38 merges checked

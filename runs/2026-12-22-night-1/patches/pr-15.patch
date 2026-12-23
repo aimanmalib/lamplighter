@@ -1,0 +1,78 @@
+diff --git a/src/parser_inline.ts b/src/parser_inline.ts
+index 57b1178c..dc79ca01 100644
+--- a/src/parser_inline.ts
++++ b/src/parser_inline.ts
+@@ -75,8 +75,8 @@ class ParserInline {
+   State = StateInline
+ 
+   constructor () {
+-    for (let i = 0; i < _rules.length; i++) {
+-      this.ruler.push(_rules[i][0], _rules[i][1])
++    for (const [name, rule] of _rules) {
++      this.ruler.push(name, rule)
+     }
+ 
+     for (let i = 0; i < _rules2.length; i++) {
+diff --git a/test/markdown-it/lamplighter-s4138-0c01bf01.test.mjs b/test/markdown-it/lamplighter-s4138-0c01bf01.test.mjs
+new file mode 100644
+index 00000000..2fea5031
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s4138-0c01bf01.test.mjs
+@@ -0,0 +1,57 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++import ParserInline from '../../src/parser_inline.ts'
++import r_text from '../../src/rules_inline/text.ts'
++import r_backticks from '../../src/rules_inline/backticks.ts'
++import r_entity from '../../src/rules_inline/entity.ts'
++import r_emphasis from '../../src/rules_inline/emphasis.ts'
++
++const EXPECTED_NAMES = [
++  'text', 'linkify', 'newline', 'escape', 'backticks', 'strikethrough',
++  'emphasis', 'link', 'image', 'autolink', 'html_inline', 'entity'
++]
++
++describe('ParserInline constructor registers default inline rules (pin)', function () {
++  it('pushes rules in the original order with matching names', function () {
++    const parser = new ParserInline()
++    assert.deepEqual(parser.ruler.__rules__.map(r => r.name), EXPECTED_NAMES)
++    for (const r of parser.ruler.__rules__) {
++      assert.equal(r.enabled, true)
++      assert.deepEqual(r.alt, [])
++    }
++  })
++
++  it('pairs each name with its rule function', function () {
++    const parser = new ParserInline()
++    const byName = Object.fromEntries(parser.ruler.__rules__.map(r => [r.name, r.fn]))
++    assert.equal(byName.text, r_text)
++    assert.equal(byName.backticks, r_backticks)
++    assert.equal(byName.emphasis, r_emphasis.tokenize)
++    assert.equal(byName.entity, r_entity)
++  })
++
++  it('getRules("") lists the chain with text first and entity last', function () {
++    const parser = new ParserInline()
++    const chain = parser.ruler.getRules('')
++    assert.equal(chain.length, EXPECTED_NAMES.length)
++    assert.equal(chain[0], r_text)
++    assert.equal(chain[chain.length - 1], r_entity)
++    assert.deepEqual(chain, parser.ruler.__rules__.map(r => r.fn))
++  })
++
++  it('separate instances get independent rulers', function () {
++    const a = new ParserInline()
++    const b = new ParserInline()
++    a.ruler.disable('entity')
++    assert.equal(b.ruler.getRules('').length, EXPECTED_NAMES.length)
++    assert.equal(a.ruler.getRules('').length, EXPECTED_NAMES.length - 1)
++  })
++
++  it('renders input that exercises several inline rules', function () {
++    assert.equal(
++      markdownit().render('**bold** `code` <http://a.b> &amp;'),
++      '<p><strong>bold</strong> <code>code</code> <a href="http://a.b">http://a.b</a> &amp;</p>\n'
++    )
++  })
++})

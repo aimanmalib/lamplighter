@@ -1,0 +1,77 @@
+diff --git a/src/rules_block/fence.ts b/src/rules_block/fence.ts
+index ba064bbe..420897b9 100644
+--- a/src/rules_block/fence.ts
++++ b/src/rules_block/fence.ts
+@@ -31,7 +31,7 @@ export default function fence (state: StateBlock, startLine: number, endLine: nu
+   const params = state.src.slice(pos, max)
+ 
+   if (marker === 0x60 /* ` */) {
+-    if (params.indexOf(String.fromCharCode(marker)) >= 0) {
++    if (params.includes(String.fromCharCode(marker))) {
+       return false
+     }
+   }
+diff --git a/test/markdown-it/lamplighter-s7765-95dafc5b.test.mjs b/test/markdown-it/lamplighter-s7765-95dafc5b.test.mjs
+new file mode 100644
+index 00000000..c3be0e46
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-95dafc5b.test.mjs
+@@ -0,0 +1,58 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++import fence from '../../src/rules_block/fence.ts'
++import StateBlock from '../../src/rules_block/state_block.ts'
++
++function runFence (src, silent) {
++  const md = markdownit()
++  const tokens = []
++  const state = new StateBlock(src, md, {}, tokens)
++  const result = fence(state, 0, state.lineMax, silent)
++  return { result, tokens }
++}
++
++describe('rules_block/fence backtick-in-info check (pin)', function () {
++  it('rejects a backtick fence whose info string contains a backtick', function () {
++    assert.strictEqual(runFence('``` a`b\ncode\n```\n', true).result, false)
++    assert.strictEqual(runFence('``` a`b\ncode\n```\n', false).result, false)
++
++    const tokens = markdownit().parse('``` a`b\ncode\n```\n', {})
++    // line 0 is not a fence: it starts a paragraph holding the opener text
++    assert.ok(!tokens.some(t => t.type === 'fence' && t.map[0] === 0))
++    assert.strictEqual(tokens[0].type, 'paragraph_open')
++    assert.deepStrictEqual(tokens[0].map, [0, 2])
++    assert.strictEqual(tokens[1].content, '``` a`b\ncode')
++    // the lone closing ``` on line 2 opens its own (auto-closed) fence
++    const fences = tokens.filter(t => t.type === 'fence')
++    assert.strictEqual(fences.length, 1)
++    assert.deepStrictEqual(fences[0].map, [2, 3])
++  })
++
++  it('accepts a normal backtick fence', function () {
++    assert.strictEqual(runFence('```js\ncode\n```\n', true).result, true)
++
++    const { result, tokens } = runFence('```js\ncode\n```\n', false)
++    assert.strictEqual(result, true)
++    assert.strictEqual(tokens.length, 1)
++    assert.strictEqual(tokens[0].type, 'fence')
++    assert.strictEqual(tokens[0].info, 'js')
++    assert.strictEqual(tokens[0].content, 'code\n')
++    assert.strictEqual(markdownit().render('```js\ncode\n```\n'),
++      '<pre><code class="language-js">code\n</code></pre>\n')
++  })
++
++  it('accepts a tilde fence whose info string contains a backtick', function () {
++    const { result, tokens } = runFence('~~~ a`b\ncode\n~~~\n', false)
++    assert.strictEqual(result, true)
++    assert.strictEqual(tokens.length, 1)
++    assert.strictEqual(tokens[0].type, 'fence')
++    assert.strictEqual(tokens[0].info, ' a`b')
++    assert.strictEqual(tokens[0].content, 'code\n')
++
++    const parsed = markdownit().parse('~~~ a`b\ncode\n~~~\n', {})
++    assert.strictEqual(parsed.length, 1)
++    assert.strictEqual(parsed[0].type, 'fence')
++    assert.strictEqual(parsed[0].info.trim(), 'a`b')
++  })
++})

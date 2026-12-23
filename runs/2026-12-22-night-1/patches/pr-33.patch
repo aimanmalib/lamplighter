@@ -1,0 +1,51 @@
+diff --git a/src/rules_inline/image.ts b/src/rules_inline/image.ts
+index 00f79172..18104ff3 100644
+--- a/src/rules_inline/image.ts
++++ b/src/rules_inline/image.ts
+@@ -84,7 +84,7 @@ export default function image (state: StateInline, silent: boolean): boolean {
+     //
+     // Link reference
+     //
+-    if (typeof state.env.references === 'undefined') { return false }
++    if (state.env.references === undefined) { return false }
+ 
+     if (pos < max && state.src.charCodeAt(pos) === 0x5B/* [ */) {
+       // Scan up to 999 Unicode code points plus the closing bracket.
+diff --git a/test/markdown-it/lamplighter-s7741-ba842847.test.mjs b/test/markdown-it/lamplighter-s7741-ba842847.test.mjs
+new file mode 100644
+index 00000000..c9f348c9
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7741-ba842847.test.mjs
+@@ -0,0 +1,32 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++
++describe('image rule reference lookup (pin)', function () {
++  it('does not produce an image when env has no references', function () {
++    const md = markdownit()
++    assert.equal(md.renderInline('![alt][foo]', {}), '![alt][foo]')
++    assert.equal(md.renderInline('![foo]', {}), '![foo]')
++  })
++
++  it('renders an image from env references', function () {
++    const md = markdownit()
++    const env = { references: { FOO: { href: '/img.png', title: 'Title' } } }
++    assert.equal(
++      md.renderInline('![alt][foo]', env),
++      '<img src="/img.png" alt="alt" title="Title">'
++    )
++    assert.equal(
++      md.renderInline('![foo]', env),
++      '<img src="/img.png" alt="foo" title="Title">'
++    )
++  })
++
++  it('renders an image from a reference definition in the document', function () {
++    const md = markdownit()
++    assert.equal(
++      md.render('[foo]: /url "t"\n\n![foo]\n'),
++      '<p><img src="/url" alt="foo" title="t"></p>\n'
++    )
++  })
++})

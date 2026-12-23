@@ -1,0 +1,89 @@
+diff --git a/src/rules_inline/image.ts b/src/rules_inline/image.ts
+index b6d2ce26..00f79172 100644
+--- a/src/rules_inline/image.ts
++++ b/src/rules_inline/image.ts
+@@ -38,7 +38,6 @@ export default function image (state: StateInline, silent: boolean): boolean {
+ 
+     // [link](  <href>  "title"  )
+     //          ^^^^^^ parsing link destination
+-    start = pos
+     res = state.md.helpers.parseLinkDestination(state.src, pos, state.posMax)
+     if (res.ok) {
+       href = state.md.normalizeLink(res.str)
+diff --git a/test/markdown-it/lamplighter-s1854-e67feeca.test.mjs b/test/markdown-it/lamplighter-s1854-e67feeca.test.mjs
+new file mode 100644
+index 00000000..fd2c31dc
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s1854-e67feeca.test.mjs
+@@ -0,0 +1,71 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++import image from '../../src/rules_inline/image.ts'
++import StateInline from '../../src/rules_inline/state_inline.ts'
++
++function run (src, env = {}, silent = false) {
++  const md = markdownit()
++  const tokens = []
++  const state = new StateInline(src, md, env, tokens)
++  const ok = image(state, silent)
++  return { ok, pos: state.pos, tokens }
++}
++
++describe('image rule destination parsing (pin)', function () {
++  const md = markdownit()
++
++  it('takes a title separated by spaces', function () {
++    assert.equal(
++      md.render('![a](/url "title")'),
++      '<p><img src="/url" alt="a" title="title"></p>\n'
++    )
++  })
++
++  it('takes no title without a space before it', function () {
++    assert.equal(
++      md.render('![a](/url"title")'),
++      '<p><img src="/url%22title%22" alt="a"></p>\n'
++    )
++  })
++
++  it('accepts a padded angle-bracket destination', function () {
++    assert.equal(
++      md.render('![a](  <b c>  )'),
++      '<p><img src="b%20c" alt="a"></p>\n'
++    )
++  })
++
++  it('accepts an empty destination', function () {
++    assert.equal(md.render('![a]()'), '<p><img src="" alt="a"></p>\n')
++  })
++
++  it('renders a reference image', function () {
++    assert.equal(
++      md.render('![a][ref]\n\n[ref]: /u'),
++      '<p><img src="/u" alt="a"></p>\n'
++    )
++  })
++
++  it('direct rule calls report positions and attrs', function () {
++    const t = run('![a](/url "title")')
++    assert.equal(t.ok, true)
++    assert.equal(t.pos, 18)
++    assert.deepEqual(t.tokens[0].attrs, [['src', '/url'], ['alt', ''], ['title', 'title']])
++
++    const n = run('![a](/url"title")')
++    assert.equal(n.ok, true)
++    assert.equal(n.pos, 17)
++    assert.deepEqual(n.tokens[0].attrs, [['src', '/url%22title%22'], ['alt', '']])
++
++    const b = run('![a](  <b c>  )')
++    assert.equal(b.ok, true)
++    assert.equal(b.pos, 15)
++    assert.deepEqual(b.tokens[0].attrs, [['src', 'b%20c'], ['alt', '']])
++
++    const e = run('![a]()')
++    assert.equal(e.ok, true)
++    assert.equal(e.pos, 6)
++    assert.deepEqual(e.tokens[0].attrs, [['src', ''], ['alt', '']])
++  })
++})
