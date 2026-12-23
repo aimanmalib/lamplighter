@@ -1,32 +1,81 @@
 {
- "_nota": "Values of the film that change without touching code: length, start of each narration line and scene (seconds), captions, {{texts}}, the highlighted lines and the lamps. Then run make-template.py and build again.",
- "tempoh": 70.6,
- "sari": {"maks_perkataan": 8, "tanpa": []},
+ "_nota": "Values of the film that change without touching code: length, start of each narration line and scene (seconds), captions, {{texts}}, highlighted lines, lamps, and the camera over the report picture (x, y in page pixels, zoom). Then run make-template.py and build again.",
+ "tempoh": 144.6,
+ "sari": {
+  "maks_perkataan": 9,
+  "tanpa": []
+ },
  "suara": [
-  {"id": "roles", "mula": 0.5},
-  {"id": "tirion", "mula": 21.6},
-  {"id": "plug", "mula": 43.2},
-  {"id": "again", "mula": 58.0}
+  {"id": "hook", "mula": 0.3},
+  {"id": "roles", "mula": 10.9},
+  {"id": "tirion", "mula": 32.0},
+  {"id": "issue", "mula": 53.7},
+  {"id": "diff", "mula": 66.0},
+  {"id": "merge", "mula": 72.0},
+  {"id": "plug", "mula": 85.3},
+  {"id": "again", "mula": 100.1},
+  {"id": "wrong", "mula": 112.8},
+  {"id": "verify", "mula": 125.7},
+  {"id": "end", "mula": 136.6}
  ],
- "babak": {"roles": 0, "tirion": 21.2, "ledger": 33.4, "plug": 42.9, "again": 57.7},
+ "babak": {"hook": 0, "roles": 10.4, "tirion": 31.6, "ledger": 43.8, "issue": 53.3, "diff": 65.8, "merge": 71.8, "plug": 85.0, "again": 99.8, "wrong": 112.4, "verify": 125.4, "end": 136.2},
  "lampu": [
-  {"role": "Scout", "by": "Code", "job": "Picks an open issue", "at": 2.5},
-  {"role": "Planner", "by": "Omega agent", "job": "Writes a short brief, or skips", "at": 4.3},
-  {"role": "Fixer", "by": "Tirion", "job": "Test first, then the fix", "at": 8.1},
-  {"role": "Verifier", "by": "Code", "job": "Runs everything again", "at": 10.6},
-  {"role": "Gatekeeper", "by": "Code", "job": "Merges only on a green SonarQube gate", "at": 12.5},
-  {"role": "Reporter", "by": "Omega agent", "job": "Writes the morning report", "at": 17.3}
+  {"role": "Scout", "by": "Code", "job": "Picks an open issue", "at": 12.9},
+  {"role": "Planner", "by": "Omega agent", "job": "Writes a short brief, or skips", "at": 14.7},
+  {"role": "Fixer", "by": "Tirion", "job": "Test first, then the fix", "at": 18.5},
+  {"role": "Verifier", "by": "Code", "job": "Runs everything again", "at": 21.0},
+  {"role": "Gatekeeper", "by": "Code", "job": "Merges only on a green SonarQube gate", "at": 22.9},
+  {"role": "Reporter", "by": "Omega agent", "job": "Writes the morning report", "at": 27.7}
  ],
  "sorot": {
-  "nightlog": [{"cari": "plug pulled", "at": 48.0}, {"cari": "resumed from step", "at": 52.1}, {"cari": "task finished: merged", "ke": 2, "at": 55.7}],
-  "plug": [{"cari": "plug pulled in step", "at": 60.3}, {"cari": "resumed from step", "at": 63.4}, {"cari": "npm run plug -- --step 5", "at": 67.4}],
-  "ledger": [{"cari": "total: ", "at": 36.2}]
+  "nightlog": [
+   {"cari": "plug pulled", "at": 90.1},
+   {"cari": "resumed from step", "at": 94.2},
+   {"cari": "task finished: merged", "ke": 2, "at": 97.8}
+  ],
+  "plug": [
+   {"cari": "plug pulled in step", "at": 102.4},
+   {"cari": "resumed from step", "at": 105.5},
+   {"cari": "npm run plug -- --step 5", "at": 109.5}
+  ],
+  "ledger": [
+   {"cari": "total: ", "at": 46.6}
+  ],
+  "issue": [
+   {"cari": "step 1 of 6", "at": 57.0},
+   {"cari": "step 2 of 6", "at": 59.2},
+   {"cari": "step 3 of 6", "at": 60.2},
+   {"cari": "step 4 of 6", "at": 61.3}
+  ],
+  "merge": [
+   {"cari": "step 5 of 6", "at": 72.4},
+   {"cari": "step 6 of 6", "at": 74.8}
+  ],
+  "verify": [
+   {"cari": "pass  receipts", "at": 128.0},
+   {"cari": "124 checks", "at": 131.0}
+  ]
  },
- "teks": {
-  "note_tirion": "Recording of brief 003, sped up 33 times",
-  "note_ledger": "npm run ledger",
-  "note_plug": "Run log of night-1, 22 December, UTC+8",
-  "note_again": "Recorded in one take on 22 December, times in UTC",
-  "label_ai": ""
+ "teks": {"note_tirion": "Recording of brief 003, sped up 33 times", "note_ledger": "npm run ledger", "note_plug": "Run log of night-1, 22 December, UTC+8", "note_again": "Recorded in one take on 22 December, times in UTC", "label_ai": "", "note_hook": "Morning report of night-1, 22 December 2026", "note_issue": "Omega: one workflow per issue. Journal of night-1, times in UTC+8", "note_diff": "Pull request 22 on the markdown-it mirror", "note_wrong": "The report of night-1, rendered from its journal", "note_verify": "Asks GitHub and SonarQube again, 23 December", "end_by": "Lamplighter by Aiman Malib", "end_line": "A night crew that merges only what it can prove", "end_url": "github.com/aimanmalib/lamplighter"},
+ "kamera": {
+  "hook": [
+   {"at": 0, "x": 0, "y": 0, "zoom": 1},
+   {"at": 3.6, "lama": 1.1, "x": 36, "y": 922, "zoom": 1.7}
+  ],
+  "wrong": [
+   {"at": 112.4, "x": 0, "y": 0, "zoom": 1},
+   {"at": 113.6, "lama": 1.1, "x": 36, "y": 384, "zoom": 1.7}
+  ]
+ },
+ "tanda": {
+  "hook": [
+   {"at": 4.8, "kotak": [60, 968, 632, 74]}
+  ],
+  "wrong": [
+   {"at": 115.7, "kotak": [62, 429, 136, 24]},
+   {"at": 117.2, "kotak": [200, 429, 466, 24]},
+   {"at": 117.2, "kotak": [62, 454, 620, 24]},
+   {"at": 121.3, "kotak": [62, 479, 566, 24]}
+  ]
  }
 }

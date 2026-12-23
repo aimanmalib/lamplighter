@@ -1,0 +1,16 @@
+--- a/src/common/utils.ts
++++ b/src/common/utils.ts
+@@ -112,7 +112,7 @@ function unescapeMd (str: string) {
+  * destinations, link titles, and fenced code info strings.
+  */
+ function unescapeAll (str: string) {
+-  if (str.indexOf('\\') < 0 && str.indexOf('&') < 0) { return str }
++  if (!str.includes('\\') && !str.includes('&')) { return str }
+ 
+   return str.replace(UNESCAPE_ALL_RE, function (match, escaped, entity) {
+...
++++ b/test/markdown-it/lamplighter-s7765-b724384f.test.mjs
++  it('decodes backslash escapes', function () {
++    assert.strictEqual(unescapeAll('a\\*b'), 'a*b')
++    assert.strictEqual(unescapeAll('a\\b'), 'a\\b')
++  })
