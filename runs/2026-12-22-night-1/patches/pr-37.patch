@@ -1,0 +1,50 @@
+diff --git a/src/common/html_re.ts b/src/common/html_re.ts
+index 19b029ad..80b9e8bb 100644
+--- a/src/common/html_re.ts
++++ b/src/common/html_re.ts
+@@ -17,7 +17,7 @@ const open_tag = String.raw`<[A-Za-z][A-Za-z0-9\-]*${attribute}*${ws}*\/?>`
+ 
+ const close_tag = String.raw`<\/[A-Za-z][A-Za-z0-9\-]*${ws}*>`
+ const comment = '<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->'
+-const processing = '<[?][\\s\\S]*?[?]>'
++const processing = String.raw`<[?][\s\S]*?[?]>`
+ const declaration = '<![A-Za-z][^>]*>'
+ const cdata = '<!\\[CDATA\\[[\\s\\S]*?\\]\\]>'
+ 
+diff --git a/test/markdown-it/lamplighter-s7780-6d0a3e73.test.mjs b/test/markdown-it/lamplighter-s7780-6d0a3e73.test.mjs
+new file mode 100644
+index 00000000..334bb0be
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7780-6d0a3e73.test.mjs
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { HTML_TAG_RE } from '../../src/common/html_re.ts'
++
++describe('html_re processing instruction (pin)', function () {
++  it('HTML_TAG_RE matches processing instructions, including multi-line', function () {
++    for (const s of ['<?xml version="1.0"?>', '<?php\necho 1;\n?>', '<??>', '<?a\r\n\tb?>']) {
++      const m = HTML_TAG_RE.exec(s)
++      assert.ok(m, s)
++      assert.equal(m[0], s)
++    }
++  })
++
++  it('HTML_TAG_RE stops at the first ?> (lazy)', function () {
++    assert.equal(HTML_TAG_RE.exec('<?a?>b?>')[0], '<?a?>')
++    assert.equal(HTML_TAG_RE.exec('<?x?> tail')[0], '<?x?>')
++  })
++
++  it('HTML_TAG_RE rejects unterminated or malformed processing instructions', function () {
++    for (const s of ['<?unterminated', '<?>', '<?a?', '<?a>', ' <?a?>', '<\\?a?>']) {
++      assert.equal(HTML_TAG_RE.test(s), false, s)
++    }
++  })
++
++  it('regex source contains the processing alternative unchanged', function () {
++    const processing = '<[?][\\s\\S]*?[?]>'
++    assert.equal(processing.length, 16)
++    assert.equal(processing.split('\\').length - 1, 2)
++    assert.ok(HTML_TAG_RE.source.includes('|' + processing + '|'))
++  })
++})

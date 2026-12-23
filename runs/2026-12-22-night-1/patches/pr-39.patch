@@ -1,0 +1,50 @@
+diff --git a/src/common/utils.ts b/src/common/utils.ts
+index 34e06cfb..fe9834c6 100644
+--- a/src/common/utils.ts
++++ b/src/common/utils.ts
+@@ -145,7 +145,7 @@ const REGEXP_ESCAPE_RE = /[.?*+^$[\]\\(){}|-]/g
+ 
+ /** Escapes regular expression metacharacters in a string. */
+ function escapeRE (str: string) {
+-  return str.replace(REGEXP_ESCAPE_RE, '\\$&')
++  return str.replace(REGEXP_ESCAPE_RE, String.raw`\$&`)
+ }
+ 
+ /** Checks whether a character code is an ASCII space or tab. */
+diff --git a/test/markdown-it/lamplighter-s7780-b0cdb916.test.mjs b/test/markdown-it/lamplighter-s7780-b0cdb916.test.mjs
+new file mode 100644
+index 00000000..c5686aea
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7780-b0cdb916.test.mjs
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { escapeRE } from '../../src/common/utils.ts'
++
++describe('escapeRE (pin)', function () {
++  it('prefixes each metacharacter with a single backslash', function () {
++    assert.equal(escapeRE('a.b*c'), 'a\\.b\\*c')
++    assert.equal(escapeRE('[x](y)'), '\\[x\\]\\(y\\)')
++    assert.equal(escapeRE('a\\b'), 'a\\\\b')
++    assert.equal(escapeRE('^$|{}?+-'), '\\^\\$\\|\\{\\}\\?\\+\\-')
++  })
++
++  it('leaves plain strings unchanged', function () {
++    assert.equal(escapeRE('abc'), 'abc')
++    assert.equal(escapeRE(''), '')
++  })
++
++  it('does not treat $& literally', function () {
++    assert.equal(escapeRE('$&'), '\\$&')
++    assert.equal(escapeRE('.').length, 2)
++  })
++
++  it('produces a pattern that matches the original string', function () {
++    for (const s of ['a.b*c', '[x](y)', 'a\\b', '^$|{}?+-', 'abc']) {
++      const re = new RegExp('^' + escapeRE(s) + '$')
++      assert.ok(re.test(s), s)
++      assert.ok(new RegExp(escapeRE(s)).test(s), s)
++    }
++    assert.equal(new RegExp(escapeRE('a.b')).test('axb'), false)
++  })
++})

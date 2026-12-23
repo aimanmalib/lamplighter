@@ -1,0 +1,49 @@
+diff --git a/src/rules_core/normalize.ts b/src/rules_core/normalize.ts
+index 3b112724..517cfdab 100644
+--- a/src/rules_core/normalize.ts
++++ b/src/rules_core/normalize.ts
+@@ -10,7 +10,7 @@ export default function normalize (state: StateCore): void {
+   let str = state.src
+ 
+   // Normalize newlines
+-  if (str.indexOf('\r') >= 0) str = str.replace(UNNORMALIZED_NEWLINE_RE, '\n')
++  if (str.includes('\r')) str = str.replace(UNNORMALIZED_NEWLINE_RE, '\n')
+ 
+   // Replace NULL characters
+   if (str.indexOf('\0') >= 0) str = str.replace(NULL_RE, '\uFFFD')
+diff --git a/test/markdown-it/lamplighter-s7765-e76e2b32.test.mjs b/test/markdown-it/lamplighter-s7765-e76e2b32.test.mjs
+new file mode 100644
+index 00000000..3d601116
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-e76e2b32.test.mjs
+@@ -0,0 +1,30 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import normalize from '../../src/rules_core/normalize.ts'
++
++function run (src) {
++  const state = { src }
++  normalize(state)
++  return state.src
++}
++
++describe('rules_core normalize (pin)', function () {
++  it('converts CRLF and lone CR to LF', function () {
++    assert.strictEqual(run('a\r\nb\rc\nd'), 'a\nb\nc\nd')
++    assert.strictEqual(run('\r'), '\n')
++    assert.strictEqual(run('\r\r\n'), '\n\n')
++  })
++
++  it('replaces NULL characters with U+FFFD', function () {
++    assert.strictEqual(run('a\0b\0'), 'a\uFFFDb\uFFFD')
++  })
++
++  it('handles CR and NULL together', function () {
++    assert.strictEqual(run('x\r\n\0'), 'x\n\uFFFD')
++  })
++
++  it('leaves sources without CR or NULL unchanged', function () {
++    assert.strictEqual(run('plain\ntext'), 'plain\ntext')
++    assert.strictEqual(run(''), '')
++  })
++})

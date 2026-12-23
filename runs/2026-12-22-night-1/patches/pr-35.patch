@@ -1,0 +1,49 @@
+diff --git a/src/common/html_re.ts b/src/common/html_re.ts
+index bc6ca0c7..189a8bb5 100644
+--- a/src/common/html_re.ts
++++ b/src/common/html_re.ts
+@@ -13,7 +13,7 @@ const ws = '[ \\t\\n\\r]'
+ 
+ const attribute = `(?:${ws}+${attr_name}(?:${ws}*=${ws}*${attr_value})?)`
+ 
+-const open_tag = `<[A-Za-z][A-Za-z0-9\\-]*${attribute}*${ws}*\\/?>`
++const open_tag = String.raw`<[A-Za-z][A-Za-z0-9\-]*${attribute}*${ws}*\/?>`
+ 
+ const close_tag = `<\\/[A-Za-z][A-Za-z0-9\\-]*${ws}*>`
+ const comment = '<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->'
+diff --git a/test/markdown-it/lamplighter-s7780-ecb63797.test.mjs b/test/markdown-it/lamplighter-s7780-ecb63797.test.mjs
+new file mode 100644
+index 00000000..c31f8b54
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7780-ecb63797.test.mjs
+@@ -0,0 +1,30 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { HTML_TAG_RE, HTML_OPEN_CLOSE_TAG_RE } from '../../src/common/html_re.ts'
++
++const accepted = ['<a href="x">', '<br/>', '<br />', "<my-tag attr='v' x=y>", '<div\tclass="c">']
++const rejected = ['<1a>', '<a/ >']
++
++describe('html_re open_tag (pin)', function () {
++  for (const re of [HTML_TAG_RE, HTML_OPEN_CLOSE_TAG_RE]) {
++    it(`matches open tags with ${re === HTML_TAG_RE ? 'HTML_TAG_RE' : 'HTML_OPEN_CLOSE_TAG_RE'}`, function () {
++      for (const src of accepted) {
++        const m = re.exec(src)
++        assert.ok(m, `expected match for ${JSON.stringify(src)}`)
++        assert.equal(m[0], src)
++      }
++    })
++
++    it(`rejects invalid tags with ${re === HTML_TAG_RE ? 'HTML_TAG_RE' : 'HTML_OPEN_CLOSE_TAG_RE'}`, function () {
++      for (const src of rejected) {
++        assert.equal(re.exec(src), null, `expected no match for ${JSON.stringify(src)}`)
++      }
++    })
++  }
++
++  it('keeps the open_tag escapes in the compiled pattern', function () {
++    assert.ok(HTML_OPEN_CLOSE_TAG_RE.source.startsWith('^(?:<[A-Za-z][A-Za-z0-9\\-]*(?:'))
++    assert.ok(HTML_OPEN_CLOSE_TAG_RE.source.includes('[ \\t\\n\\r]*\\/?>|<\\/[A-Za-z]'))
++    assert.ok(HTML_TAG_RE.source.startsWith('^(?:<[A-Za-z][A-Za-z0-9\\-]*(?:'))
++  })
++})

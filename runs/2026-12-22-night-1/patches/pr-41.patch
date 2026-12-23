@@ -1,0 +1,66 @@
+diff --git a/src/rules_block/html_block.ts b/src/rules_block/html_block.ts
+index 2b849415..aa9cafa3 100644
+--- a/src/rules_block/html_block.ts
++++ b/src/rules_block/html_block.ts
+@@ -18,7 +18,7 @@ const HTML_SEQUENCES: Array<[
+   [/^<![A-Za-z]/, />/, true],
+   [/^<!\[CDATA\[/, /\]\]>/, true],
+   [new RegExp(String.raw`^</?(${block_names.join('|')})(?=([ \t]|/?>|$))`, 'i'), /^$/, true],
+-  [new RegExp(`${HTML_OPEN_CLOSE_TAG_RE.source}[ \\t]*$`), /^$/, false]
++  [new RegExp(String.raw`${HTML_OPEN_CLOSE_TAG_RE.source}[ \t]*$`), /^$/, false]
+ ]
+ 
+ export default function html_block (state: StateBlock, startLine: number, endLine: number, silent: boolean): boolean {
+diff --git a/test/markdown-it/lamplighter-s7780-5f8ee493.test.mjs b/test/markdown-it/lamplighter-s7780-5f8ee493.test.mjs
+new file mode 100644
+index 00000000..4b78e855
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7780-5f8ee493.test.mjs
+@@ -0,0 +1,47 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import markdownit from '../../src/index.ts'
++import html_block from '../../src/rules_block/html_block.ts'
++
++describe('html_block open/close tag sequence (pin)', function () {
++  const md = markdownit({ html: true })
++
++  it('exports the rule function', function () {
++    assert.equal(typeof html_block, 'function')
++  })
++
++  it('a lone non-block-name open tag followed by spaces forms an html block', function () {
++    const tokens = md.parse('<custom-tag>  \n\nafter', {})
++    assert.equal(tokens[0].type, 'html_block')
++    assert.equal(tokens[0].content, '<custom-tag>  \n')
++    assert.deepEqual(tokens[0].map, [0, 1])
++    assert.equal(md.render('<custom-tag>  \n\nafter'), '<custom-tag>  \n<p>after</p>\n')
++  })
++
++  it('a lone close tag followed by a tab forms an html block', function () {
++    const tokens = md.parse('</custom-tag>\t\n\nafter', {})
++    assert.equal(tokens[0].type, 'html_block')
++    assert.equal(tokens[0].content, '</custom-tag>\t\n')
++    assert.equal(md.render('</custom-tag>\t\n\nafter'), '</custom-tag>\t\n<p>after</p>\n')
++  })
++
++  it('the block continues until a blank line', function () {
++    assert.equal(md.render('<custom-tag>\n*x*\n\n*y*'), '<custom-tag>\n*x*\n<p><em>y</em></p>\n')
++  })
++
++  it('text after the tag on the same line is not an html block', function () {
++    const tokens = md.parse('<custom-tag> x', {})
++    assert.equal(tokens[0].type, 'paragraph_open')
++    assert.equal(md.render('<custom-tag> x'), '<p><custom-tag> x</p>\n')
++  })
++
++  it('cannot interrupt a paragraph', function () {
++    const tokens = md.parse('text\n<custom-tag>', {})
++    assert.deepEqual(tokens.map(t => t.type), ['paragraph_open', 'inline', 'paragraph_close'])
++    assert.equal(md.render('text\n<custom-tag>'), '<p>text\n<custom-tag></p>\n')
++  })
++
++  it('is ignored when html is disabled', function () {
++    assert.equal(markdownit().render('<custom-tag>\n\nafter'), '<p>&lt;custom-tag&gt;</p>\n<p>after</p>\n')
++  })
++})

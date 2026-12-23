@@ -1,0 +1,47 @@
+diff --git a/src/common/utils.ts b/src/common/utils.ts
+index f9dbb4f6..55c5c86d 100644
+--- a/src/common/utils.ts
++++ b/src/common/utils.ts
+@@ -78,7 +78,7 @@ const UNESCAPE_MD_RE = /\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g
+ const ENTITY_RE = /&([a-z#][a-z0-9]{1,31});/gi
+ const UNESCAPE_ALL_RE = new RegExp(`${UNESCAPE_MD_RE.source}|${ENTITY_RE.source}`, 'gi')
+ 
+-const DIGITAL_ENTITY_TEST_RE = /^#((?:x[a-f0-9]{1,8}|[0-9]{1,8}))$/i
++const DIGITAL_ENTITY_TEST_RE = /^#((?:x[a-f0-9]{1,8}|\d{1,8}))$/i
+ 
+ function replaceEntityPattern (match: string, name: string) {
+   if (name.charCodeAt(0) === 0x23/* # */ && DIGITAL_ENTITY_TEST_RE.test(name)) {
+diff --git a/test/markdown-it/lamplighter-s6353-82081304.test.mjs b/test/markdown-it/lamplighter-s6353-82081304.test.mjs
+new file mode 100644
+index 00000000..ad68d543
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s6353-82081304.test.mjs
+@@ -0,0 +1,28 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { unescapeAll } from '../../src/common/utils.ts'
++
++describe('unescapeAll numeric entity detection (pin)', function () {
++  it('decodes decimal entities of up to eight digits', function () {
++    assert.equal(unescapeAll('&#65;'), 'A')
++    assert.equal(unescapeAll('&#00000065;'), 'A')
++  })
++
++  it('sends decimal entities longer than eight digits to the HTML decoder', function () {
++    // Not matched by the digital-entity regex, so decodeHTMLStrict yields U+FFFD.
++    assert.equal(unescapeAll('&#123456789;'), '\uFFFD')
++  })
++
++  it('decodes hex entities case-insensitively', function () {
++    assert.equal(unescapeAll('&#x41;'), 'A')
++    assert.equal(unescapeAll('&#X41;'), 'A')
++  })
++
++  it('leaves invalid numeric codes unchanged', function () {
++    assert.equal(unescapeAll('&#0;'), '&#0;')
++  })
++
++  it('decodes named entities', function () {
++    assert.equal(unescapeAll('&amp;'), '&')
++  })
++})

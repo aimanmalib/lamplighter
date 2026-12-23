@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Morning report: night-1</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f6fa;
+  --fg: #18213a;
+  --muted: #4d5973;
+  --link: #1f4fa3;
+  --line: #cdd6e3;
+  --panel: #e5ebf3;
+  --night: #202b52;
+  --night-fg: #f2f4fb;
+  --night-muted: #b9c3de;
+  --gas: #ffcf5c;
+  --iron: #8d9ac0;
+  --flag: #ff9a7a;
+  accent-color: var(--link);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131a30;
+    --fg: #e6ebf5;
+    --muted: #a7b2ca;
+    --link: #9dc0ff;
+    --line: #323d5c;
+    --panel: #1c2542;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+::selection { background: var(--gas); color: var(--night); }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+p, .lead, dl { max-width: 70ch; }
+h1, h2 {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 600;
+  text-wrap: balance;
+}
+h1 { font-size: 2.4rem; line-height: 1.15; margin: 0 0 0.75rem; }
+h2 { font-size: 1.35rem; line-height: 1.3; margin: 2.75rem 0 0.5rem; }
+main > section:first-child > h2 { margin-top: 0.5rem; }
+p { margin: 0.5rem 0; }
+.lead { color: var(--muted); }
+a { color: var(--link); text-decoration-color: var(--link); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; margin: 0.5rem 0; }
+dl > div { display: contents; }
+dt, dd { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+dt { color: var(--muted); padding-right: 1rem; }
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+th, td { overflow-wrap: normal; word-break: normal; }
+td.wrap { overflow-wrap: anywhere; }
+th { background: var(--panel); font-weight: 600; }
+.night { background: var(--night); color: var(--night-fg); }
+.night .inner { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem 1.75rem; }
+.night .lead { color: var(--night-muted); }
+.night ::selection { background: var(--gas); color: var(--night); }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.iron { fill: var(--iron); }
+.glass { fill: none; stroke: var(--iron); stroke-width: 1; stroke-linejoin: round; }
+.glass.lit { fill: var(--gas); }
+.glow { fill: var(--gas); opacity: 0.2; }
+.flag { fill: var(--flag); }
+.cable { fill: none; stroke: var(--iron); stroke-width: 2; }
+.pin { fill: none; stroke: var(--iron); stroke-width: 1; }
+.street { margin: 1.5rem 0 0; max-width: 100%; }
+.hours { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 0; row-gap: 0.75rem; }
+.hour { flex: 1 1 auto; min-width: 3.5rem; max-width: 100%; display: flex; flex-direction: column; }
+.lamps {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-start;
+  box-sizing: content-box; min-height: 3rem; padding: 0 0.25rem; border-bottom: 2px solid var(--iron);
+}
+.lamp { display: block; flex: none; width: 1rem; height: 3rem; }
+.lamp.plug { height: calc(3rem + 2px); margin-bottom: -2px; background: var(--night); }
+.lamp svg { display: block; width: 100%; height: 100%; }
+.clock {
+  position: relative; padding: 0.2rem 0 0 0.3rem;
+  font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--night-muted);
+}
+.clock::before { content: ""; position: absolute; left: 0; top: 0; height: 0.45rem; border-left: 1px solid var(--iron); }
+.street figcaption { margin: 1rem 0 0; color: var(--night-muted); font-size: 0.9rem; }
+.legend { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.legend li { display: flex; align-items: flex-end; gap: 0.4rem; }
+.key svg { display: block; width: 0.6rem; height: 1.8rem; }
+@media (max-width: 47.99rem) {
+  h1 { font-size: 1.8rem; }
+  table { position: relative; }
+  table, tbody, tr { display: block; width: 100%; }
+  thead {
+    position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  thead tr { width: 1px; height: 1px; padding: 0; margin: 0; border: 0; }
+  tr { border: 1px solid var(--line); border-radius: 0.4rem; margin: 0 0 0.75rem; padding: 0.25rem 0.5rem; background: var(--panel); }
+  td {
+    display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 0.75rem;
+    border-bottom: 0; padding: 0.2rem 0; overflow-wrap: anywhere;
+  }
+  td::before { content: attr(data-label); font-weight: 600; color: var(--muted); }
+}
+@media print {
+  :root {
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #333333;
+    --night: #ffffff;
+    --night-fg: #111111;
+    --night-muted: #333333;
+    --iron: #333333;
+    --gas: #ffffff;
+    --flag: #555555;
+  }
+  .night { border-bottom: 1px solid var(--iron); }
+  .glow { fill: var(--iron); opacity: 0.2; }
+}
+</style>
+</head>
+<body>
+<header class="night">
+<div class="inner">
+<h1>Morning report: night-1</h1>
+<p class="lead">The crew worked from 2026-12-22 19:01 to 2026-12-23 01:03 (Asia/Kuala_Lumpur), 6.0 hours, and then stopped: no allowed issue was left.</p>
+<svg class="sprite" aria-hidden="true" focusable="false"><symbol id="lamp-merged" viewBox="0 0 16 48"><path class="glow" d="M5.5 13H10.5L15 48H1Z"/><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass lit" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/></symbol><symbol id="lamp-skipped" viewBox="0 0 16 48"><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/></symbol><symbol id="lamp-needsYou" viewBox="0 0 16 48"><rect class="iron" x="7.25" y="13" width="1.5" height="35"/><rect class="iron" x="5" y="46.5" width="6" height="1.5"/><path class="glass" d="M3.5 5.5H12.5L10.5 13H5.5Z"/><path class="iron" d="M5 5.5 8 2.5 11 5.5Z"/><path class="flag" d="M8.75 16 15 19 8.75 22Z"/></symbol><symbol id="lamp-plug" viewBox="0 0 16 50"><path class="cable" d="M0 49H2.5M16 49H13.5"/><rect class="iron" x="2.5" y="40" width="4" height="10" rx="0.75"/><path class="pin" d="M6.5 43H8.5M6.5 47H8.5"/><rect class="glass" x="10.5" y="38.5" width="3" height="11" rx="0.75"/></symbol></svg>
+<figure class="street" role="group" aria-label="The street at night">
+<ol class="hours">
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 19:07" title="lit: merged, 19:07"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:18" title="lit: merged, 19:18"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:26" title="lit: merged, 19:26"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:33" title="lit: merged, 19:33"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:41" title="lit: merged, 19:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:49" title="lit: merged, 19:49"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 19:56" title="lit: merged, 19:56"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp skipped" role="img" aria-label="dark: skipped, 19:57" title="dark: skipped, 19:57"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg></span></span><span class="clock">19:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 20:03" title="lit: merged, 20:03"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp plug" role="img" aria-label="gap: plug pulled, 20:10" title="gap: plug pulled, 20:10"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 20:14" title="lit: merged, 20:14"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 20:22" title="lit: merged, 20:22"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 20:29" title="lit: merged, 20:29"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 20:36" title="lit: merged, 20:36"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp needsYou" role="img" aria-label="flag: needs you, 20:49" title="flag: needs you, 20:49"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 20:54" title="lit: merged, 20:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">20:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 21:03" title="lit: merged, 21:03"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 21:11" title="lit: merged, 21:11"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 21:23" title="lit: merged, 21:23"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 21:29" title="lit: merged, 21:29"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 21:41" title="lit: merged, 21:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp plug" role="img" aria-label="gap: plug pulled, 21:42" title="gap: plug pulled, 21:42"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 21:53" title="lit: merged, 21:53"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp needsYou" role="img" aria-label="flag: needs you, 21:59" title="flag: needs you, 21:59"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span></span><span class="clock">21:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 22:06" title="lit: merged, 22:06"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 22:17" title="lit: merged, 22:17"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp needsYou" role="img" aria-label="flag: needs you, 22:22" title="flag: needs you, 22:22"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 22:28" title="lit: merged, 22:28"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 22:37" title="lit: merged, 22:37"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 22:47" title="lit: merged, 22:47"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 22:54" title="lit: merged, 22:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">22:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 23:04" title="lit: merged, 23:04"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 23:16" title="lit: merged, 23:16"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 23:24" title="lit: merged, 23:24"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 23:31" title="lit: merged, 23:31"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 23:41" title="lit: merged, 23:41"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp plug" role="img" aria-label="gap: plug pulled, 23:41" title="gap: plug pulled, 23:41"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 23:53" title="lit: merged, 23:53"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">23:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 00:01" title="lit: merged, 00:01"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 00:10" title="lit: merged, 00:10"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 00:21" title="lit: merged, 00:21"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 00:31" title="lit: merged, 00:31"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp skipped" role="img" aria-label="dark: skipped, 00:33" title="dark: skipped, 00:33"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 00:44" title="lit: merged, 00:44"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span><span class="lamp merged" role="img" aria-label="lit: merged, 00:54" title="lit: merged, 00:54"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">00:00</span></li>
+<li class="hour"><span class="lamps"><span class="lamp merged" role="img" aria-label="lit: merged, 01:01" title="lit: merged, 01:01"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span></span><span class="clock">01:00</span></li>
+</ol>
+<figcaption>
+<p>One lamp for each issue, in the order the crew finished them. Each stretch of street is one hour.</p>
+<ul class="legend">
+<li><span class="key merged"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-merged"/></svg></span>lit: merged</li>
+<li><span class="key skipped"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-skipped"/></svg></span>dark: skipped</li>
+<li><span class="key needsYou"><svg aria-hidden="true" viewBox="0 0 16 48"><use href="#lamp-needsYou"/></svg></span>flag: needs you</li>
+<li><span class="key plug"><svg aria-hidden="true" viewBox="0 0 16 50"><use href="#lamp-plug"/></svg></span>gap: plug pulled</li>
+</ul>
+</figcaption>
+</figure>
+</div>
+</header>
+<main>
+<section aria-labelledby="h-went-wrong">
+<h2 id="h-went-wrong">What went wrong</h2>
+<p>3 issues need you. src/markdownit.ts line 188 (#24), src/rules_block/reference.ts line 231 (#32): The quality gate is ERROR on the pull request (new_maintainability_rating). src/common/html_re.ts line 12: no acceptable fix: the test suite fails with the fix. 2 attempts were thrown away before anything was pushed. Why: the test suite fails with the fix. 12 runs of the target&#39;s test suite were red and then green on the same commit. 1 queued issue was dropped because SonarQube no longer listed it as open.</p>
+</section>
+<section aria-labelledby="h-summary">
+<h2 id="h-summary">The reporter&#39;s summary</h2>
+<p>Over 6 hours the crew merged 38 fixes, and SonarQube confirmed all 38 closed; open issues went from 274 to 235. The run finished because the queue was empty. 2 findings were skipped as likely false positives, including a markdown-it push that only looks like Array#push. 3 items need you: 2 pull requests failed the quality gate on new_maintainability_rating, and 1 had no acceptable fix because the test suite failed. 2 attempts were thrown away and retried. The 3 planned crash drills caused 0 finished work to be redone, so at least the drills went to plan.</p>
+<p>Written by an Omega agent from the numbers below. Every number in it was checked against them. The tables are made by code from the journal.</p>
+</section>
+<section aria-labelledby="h-at-a-glance">
+<h2 id="h-at-a-glance">The night in numbers</h2>
+<dl>
+<div><dt>Merged</dt><dd>38</dd></div>
+<div><dt>Confirmed closed by SonarQube</dt><dd>38 of 38</dd></div>
+<div><dt>Skipped</dt><dd>2</dd></div>
+<div><dt>Needs you</dt><dd>3</dd></div>
+<div><dt>Attempts undone</dt><dd>2</dd></div>
+<div><dt>Flaky suite runs, repeated</dt><dd>12</dd></div>
+<div><dt>Drills survived</dt><dd>3 of 3</dd></div>
+<div><dt>Finished work done again</dt><dd>0</dd></div>
+<div><dt>Open issues, before and after</dt><dd>274 to 235</dd></div>
+<div><dt>Cost</dt><dd>USD 10.41</dd></div>
+<div><dt>Hours</dt><dd>6.0</dd></div>
+</dl>
+</section>
+<section aria-labelledby="h-merged">
+<h2 id="h-merged">Merged</h2>
+<p>Each of these passed the SonarQube quality gate on exactly the commit that was merged. To undo one, run git revert with its commit.</p>
+<table aria-labelledby="h-merged">
+<thead><tr><th scope="col">Issue</th><th scope="col">Where</th><th scope="col">Pull request</th><th scope="col">Gate</th><th scope="col">Commit</th><th scope="col">Issue closed</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJBSf2dBKbidciFI&amp;open=AaKaAJBSf2dBKbidciFI">S1854</a></td><td class="wrap" data-label="Where">src/rules_inline/image.ts line 41</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/12">#12</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=12">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/db79246d8c0bed0a11b9ad2d70868db4dff33b09">db79246d8c0b</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:07</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJB4f2dBKbidciFX&amp;open=AaKaAJB4f2dBKbidciFX">S1854</a></td><td class="wrap" data-label="Where">src/rules_inline/link.ts line 10</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/13">#13</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=13">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/6ec88e75208ae7f9be43f93e3f81846703a91365">6ec88e75208a</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:18</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJB4f2dBKbidciFb&amp;open=AaKaAJB4f2dBKbidciFb">S1854</a></td><td class="wrap" data-label="Where">src/rules_inline/link.ts line 39</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/14">#14</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=14">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/800db8a9315d20a1508dc287b2aa41d73e865d5e">800db8a9315d</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:26</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJESf2dBKbidciH7&amp;open=AaKaAJESf2dBKbidciH7">S4138</a></td><td class="wrap" data-label="Where">src/parser_inline.ts line 78</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/15">#15</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=15">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/e2063c942e52037d8497cb05a001f2e4edf6f240">e2063c942e52</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:33</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJESf2dBKbidciH8&amp;open=AaKaAJESf2dBKbidciH8">S4138</a></td><td class="wrap" data-label="Where">src/parser_inline.ts line 82</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/16">#16</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=16">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/92698255720c6b3dd30f8d5cffacc5cf3fb6a064">92698255720c</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:41</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDCf2dBKbidciG2&amp;open=AaKaAJDCf2dBKbidciG2">S4138</a></td><td class="wrap" data-label="Where">src/rules_core/linkify.ts line 75</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/17">#17</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=17">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/5977ca524b1cfcb940ddfd40b7422e4000392f6f">5977ca524b1c</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:49</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDIf2dBKbidciG3&amp;open=AaKaAJDIf2dBKbidciG3">S4138</a></td><td class="wrap" data-label="Where">src/rules_core/smartquotes.ts line 66</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/18">#18</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=18">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/ec3e00f0a2166f0b069ef358ce25aa21ebfe1513">ec3e00f0a216</a></td><td data-label="Issue closed">yes</td><td data-label="Time">19:56</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDif2dBKbidciHT&amp;open=AaKaAJDif2dBKbidciHT">S6353</a></td><td class="wrap" data-label="Where">src/common/utils.ts line 81</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/19">#19</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=19">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/ec7f398640a7c2ebf8214f49193c783b8bcc1cdb">ec7f398640a7</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:03</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJBzf2dBKbidciFQ&amp;open=AaKaAJBzf2dBKbidciFQ">S6353</a></td><td class="wrap" data-label="Where">src/rules_inline/entity.ts line 7</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/20">#20</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=20">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/56195f24a6bb982dafb8df4ec2f1f9f814987beb">56195f24a6bb</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:14</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDif2dBKbidciHV&amp;open=AaKaAJDif2dBKbidciHV">S7765</a></td><td class="wrap" data-label="Where">src/common/utils.ts line 106</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/21">#21</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=21">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/f029a1e919528c9bac047d0832bc65e1427ba6d0">f029a1e91952</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:22</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDif2dBKbidciHW&amp;open=AaKaAJDif2dBKbidciHW">S7765</a></td><td class="wrap" data-label="Where">src/common/utils.ts line 115</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/22">#22</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=22">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/89d4e2f2106d7a2f8c7230d6eb990e2ca70d8dca">89d4e2f2106d</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:29</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHg&amp;open=AaKaAJEAf2dBKbidciHg">S7765</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 159</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/23">#23</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=23">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/8a29ad49b96ce6e731bdde53e434d9ac543e6d20">8a29ad49b96c</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:36</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHl&amp;open=AaKaAJEAf2dBKbidciHl">S7765</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 322</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/25">#25</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=25">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/0e85e05f9424ff35d8b17b282daeb962d710c3b7">0e85e05f9424</a></td><td data-label="Issue closed">yes</td><td data-label="Time">20:54</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHm&amp;open=AaKaAJEAf2dBKbidciHm">S7765</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 346</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/26">#26</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=26">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/12988cff642fcf749fe170b4e964ffd21935205e">12988cff642f</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:03</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEdf2dBKbidciIB&amp;open=AaKaAJEdf2dBKbidciIB">S7765</a></td><td class="wrap" data-label="Where">src/ruler.ts line 71</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/27">#27</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=27">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/8d32f00a47650b8f6ef15fd00f572eb1a3628544">8d32f00a4765</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:11</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCkf2dBKbidciGb&amp;open=AaKaAJCkf2dBKbidciGb">S7765</a></td><td class="wrap" data-label="Where">src/rules_block/fence.ts line 34</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/28">#28</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=28">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/bc9b7f52f84ab269f47a54ebec609bf2c77db1bc">bc9b7f52f84a</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:23</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCpf2dBKbidciGn&amp;open=AaKaAJCpf2dBKbidciGn">S7765</a></td><td class="wrap" data-label="Where">src/rules_block/table.ts line 116</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/29">#29</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=29">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/478d4404b75e99a1363def5b963e6ef48167acb2">478d4404b75e</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:29</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCzf2dBKbidciGv&amp;open=AaKaAJCzf2dBKbidciGv">S7765</a></td><td class="wrap" data-label="Where">src/rules_core/normalize.ts line 13</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/30">#30</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=30">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/dc98eec76fc78fb1c770743b1260aa99e8558ef6">dc98eec76fc7</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:41</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCzf2dBKbidciGw&amp;open=AaKaAJCzf2dBKbidciGw">S7765</a></td><td class="wrap" data-label="Where">src/rules_core/normalize.ts line 16</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/31">#31</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=31">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/36e6683054bbd46c8dcd404e7cc16e988c391382">36e6683054bb</a></td><td data-label="Issue closed">yes</td><td data-label="Time">21:53</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJBSf2dBKbidciFM&amp;open=AaKaAJBSf2dBKbidciFM">S7741</a></td><td class="wrap" data-label="Where">src/rules_inline/image.ts line 87</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/33">#33</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=33">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/5768c904993ab064d369f54eb25a75670eeccadc">5768c904993a</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:06</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJB4f2dBKbidciFf&amp;open=AaKaAJB4f2dBKbidciFf">S7741</a></td><td class="wrap" data-label="Where">src/rules_inline/link.ts line 85</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/34">#34</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=34">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/6f89a09db9e22aab36aafb1195984dda844743e1">6f89a09db9e2</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:17</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHc&amp;open=AaKaAJD5f2dBKbidciHc">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 16</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/35">#35</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=35">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/e83ffabe0ce61a40640b558fe877922374b5e0f4">e83ffabe0ce6</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:28</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHd&amp;open=AaKaAJD5f2dBKbidciHd">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 18</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/36">#36</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=36">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/38b3adcba4b35fa3a22b5291d23f55ceaafc5740">38b3adcba4b3</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:37</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHe&amp;open=AaKaAJD5f2dBKbidciHe">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 20</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/37">#37</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=37">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/24d6bfd3a8af96ad23b08f62d461b4752aab2b98">24d6bfd3a8af</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:47</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHf&amp;open=AaKaAJD5f2dBKbidciHf">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 22</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/38">#38</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=38">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/79adc96618d7adc64bd63b752bb9487ac5e70110">79adc96618d7</a></td><td data-label="Issue closed">yes</td><td data-label="Time">22:54</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJDif2dBKbidciHY&amp;open=AaKaAJDif2dBKbidciHY">S7780</a></td><td class="wrap" data-label="Where">src/common/utils.ts line 148</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/39">#39</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=39">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/9db7ea8e986496f9f81b6f61e21aeac496c76a89">9db7ea8e9864</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:04</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCff2dBKbidciGV&amp;open=AaKaAJCff2dBKbidciGV">S7780</a></td><td class="wrap" data-label="Where">src/rules_block/html_block.ts line 20</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/40">#40</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=40">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/0402b78eb4f4efe587c0b820e2a8fe4365e8b22b">0402b78eb4f4</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:16</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCff2dBKbidciGW&amp;open=AaKaAJCff2dBKbidciGW">S7780</a></td><td class="wrap" data-label="Where">src/rules_block/html_block.ts line 21</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/41">#41</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=41">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/fc7f3b05546980bfcca464d68eac553b0e21078b">fc7f3b055469</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:24</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCzf2dBKbidciGx&amp;open=AaKaAJCzf2dBKbidciGx">S7781</a></td><td class="wrap" data-label="Where">src/rules_core/normalize.ts line 16</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/42">#42</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=42">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/a44d2ae492caf7e191c814fe792f6f5ecfb9f443">a44d2ae492ca</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:31</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJC8f2dBKbidciG0&amp;open=AaKaAJC8f2dBKbidciG0">S7781</a></td><td class="wrap" data-label="Where">src/rules_core/replacements.ts line 65</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/43">#43</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=43">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/ffb9c03adc55c15548befbbddec441409d62af62">ffb9c03adc55</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:41</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJASf2dBKbidciEf&amp;open=AaKaAJASf2dBKbidciEf">S7781</a></td><td class="wrap" data-label="Where">src/rules_inline/backticks.ts line 57</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/44">#44</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=44">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/b979440cd638d95afc61db0d778de1b046ea5dcf">b979440cd638</a></td><td data-label="Issue closed">yes</td><td data-label="Time">23:53</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJBzf2dBKbidciFU&amp;open=AaKaAJBzf2dBKbidciFU">S6594</a></td><td class="wrap" data-label="Where">src/rules_inline/entity.ts line 21</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/45">#45</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=45">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/7b81a6f91e2d09eba095fd5be3f670e753519652">7b81a6f91e2d</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:01</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJBzf2dBKbidciFV&amp;open=AaKaAJBzf2dBKbidciFV">S6594</a></td><td class="wrap" data-label="Where">src/rules_inline/entity.ts line 35</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/46">#46</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=46">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/a4882813e3e7ea68e10d84df43aacce9937147ca">a4882813e3e7</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:10</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJAef2dBKbidciEr&amp;open=AaKaAJAef2dBKbidciEr">S6594</a></td><td class="wrap" data-label="Where">src/rules_inline/html_inline.ts line 77</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/47">#47</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=47">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/ac0bd6b46fd2eff94ef171fd58deef7b1f527c32">ac0bd6b46fd2</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:21</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCpf2dBKbidciGq&amp;open=AaKaAJCpf2dBKbidciGq">S7755</a></td><td class="wrap" data-label="Where">src/rules_block/table.ts line 185</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/48">#48</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=48">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/268175103d729c612d875241956847f6df0ff8b6">268175103d72</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:31</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHh&amp;open=AaKaAJEAf2dBKbidciHh">S7718</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 162</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/49">#49</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=49">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/a2f38d5292fca7e4af372f5d6efa035f1610696d">a2f38d5292fc</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:44</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHj&amp;open=AaKaAJEAf2dBKbidciHj">S7718</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 191</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/50">#50</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=50">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/2866f5ee20e8535a358f6d74bb2bbda3d6077f90">2866f5ee20e8</a></td><td data-label="Issue closed">yes</td><td data-label="Time">00:54</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEMf2dBKbidciH4&amp;open=AaKaAJEMf2dBKbidciH4">S1871</a></td><td class="wrap" data-label="Where">src/renderer.ts line 252</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/51">#51</a></td><td data-label="Gate"><a href="https://sonarcloud.io/dashboard?id=aimanmalib_lamplighter-markdown-it&amp;pullRequest=51">OK, see analysis</a></td><td data-label="Commit"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/commit/a23371cb6f554b32857496c4b88cf3d1ee1b47e4">a23371cb6f55</a></td><td data-label="Issue closed">yes</td><td data-label="Time">01:01</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="h-undone">
+<h2 id="h-undone">Tried and undone</h2>
+<p>Attempts the crew threw away before anything was pushed. The next attempt started again from a clean copy.</p>
+<table aria-labelledby="h-undone">
+<thead><tr><th scope="col">Issue</th><th scope="col">Where</th><th scope="col">Step</th><th scope="col">Attempt</th><th scope="col">Reason</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHb&amp;open=AaKaAJD5f2dBKbidciHb">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 12</td><td data-label="Step">fix</td><td data-label="Attempt">1</td><td class="wrap" data-label="Reason">the test suite fails with the fix</td><td data-label="Time">22:21</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHb&amp;open=AaKaAJD5f2dBKbidciHb">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 12</td><td data-label="Step">fix</td><td data-label="Attempt">2</td><td class="wrap" data-label="Reason">the test suite fails with the fix</td><td data-label="Time">22:22</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="h-skipped">
+<h2 id="h-skipped">Skipped</h2>
+<p>The planner looked at these and chose not to touch them.</p>
+<table aria-labelledby="h-skipped">
+<thead><tr><th scope="col">Issue</th><th scope="col">Where</th><th scope="col">Reason</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAI9zf2dBKbidciEP&amp;open=AaKaAI9zf2dBKbidciEP">S4138</a></td><td class="wrap" data-label="Where">src/rules_inline/emphasis.ts line 19</td><td class="wrap" data-label="Reason">The loop only counts to scanned.length, and scanned is a plain result object from scanDelims rather than an iterable array, so a for...of loop would break; this finding looks like a false positive.</td><td data-label="Time">19:57</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCpf2dBKbidciGp&amp;open=AaKaAJCpf2dBKbidciGp">S7778</a></td><td class="wrap" data-label="Where">src/rules_block/table.ts line 164</td><td class="wrap" data-label="Reason">These are calls to the markdown-it StateBlock.push(type, tag, nesting) method, which creates one token per call, not Array#push, so merging them would break the parser.</td><td data-label="Time">00:33</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="h-needs-you">
+<h2 id="h-needs-you">Needs you</h2>
+<p>The crew stopped here. Nothing was merged unless the row says so.</p>
+<table aria-labelledby="h-needs-you">
+<thead><tr><th scope="col">Issue</th><th scope="col">Where</th><th scope="col">Step</th><th scope="col">Reason</th><th scope="col">Pull request</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJEAf2dBKbidciHi&amp;open=AaKaAJEAf2dBKbidciHi">S7765</a></td><td class="wrap" data-label="Where">src/markdownit.ts line 188</td><td data-label="Step">verify</td><td class="wrap" data-label="Reason">The quality gate is ERROR on the pull request (new_maintainability_rating).</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/24">#24</a></td><td data-label="Time">20:49</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJCEf2dBKbidciF5&amp;open=AaKaAJCEf2dBKbidciF5">S7741</a></td><td class="wrap" data-label="Where">src/rules_block/reference.ts line 231</td><td data-label="Step">verify</td><td class="wrap" data-label="Reason">The quality gate is ERROR on the pull request (new_maintainability_rating).</td><td data-label="Pull request"><a href="https://github.com/aimanmalib/lamplighter-markdown-it/pull/32">#32</a></td><td data-label="Time">21:59</td></tr>
+<tr><td data-label="Issue"><a href="https://sonarcloud.io/project/issues?id=aimanmalib_lamplighter-markdown-it&amp;issues=AaKaAJD5f2dBKbidciHb&amp;open=AaKaAJD5f2dBKbidciHb">S7780</a></td><td class="wrap" data-label="Where">src/common/html_re.ts line 12</td><td data-label="Step">fix</td><td class="wrap" data-label="Reason">no acceptable fix: the test suite fails with the fix</td><td data-label="Pull request"></td><td data-label="Time">22:22</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="h-drills">
+<h2 id="h-drills">Pull-the-plug drills</h2>
+<p>These crashes were planned: the times were drawn before the night began. Each one is a real SIGKILL.</p>
+<table aria-labelledby="h-drills">
+<thead><tr><th scope="col">Plug pulled</th><th scope="col">Resumed from</th><th scope="col">Repeated</th></tr></thead>
+<tbody>
+<tr><td data-label="Plug pulled">20:10</td><td data-label="Resumed from">step 4 of 6 (verify)</td><td data-label="Repeated">0</td></tr>
+<tr><td data-label="Plug pulled">21:42</td><td data-label="Resumed from">step 6 of 6 (record)</td><td data-label="Repeated">0</td></tr>
+<tr><td data-label="Plug pulled">23:41</td><td data-label="Resumed from">step 6 of 6 (record)</td><td data-label="Repeated">0</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="h-issues">
+<h2 id="h-issues">SonarQube issues</h2>
+<p>Open issues on master: 274 when the night began, 235 at 01:03.</p>
+</section>
+<section aria-labelledby="h-cost">
+<h2 id="h-cost">Cost</h2>
+<p>USD 10.41 at list price, over 127 model runs.</p>
+</section>
+<section aria-labelledby="h-proof">
+<h2 id="h-proof">Check this report</h2>
+<p>The journal is a chain: each line holds the hash of the line before it. This report was made from 1499 lines ending in the hash below. Run npm run verify to check the chain and every merge.</p>
+<p>Journal root hash: 341404d891da9b9d4ed05aacbfa2c6d58cd78d6b92c6571067f4f9d65e5395ce</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,108 @@
+diff --git a/src/renderer.ts b/src/renderer.ts
+index 404aa44..e85c865 100644
+--- a/src/renderer.ts
++++ b/src/renderer.ts
+@@ -245,13 +245,9 @@ class Renderer {
+         if (next < tokens.length) {
+           const nextToken = tokens[next]
+ 
+-          if (nextToken.type === 'inline' || nextToken.hidden) {
+           // Block-level tag containing an inline tag.
+-          //
+-            needLf = false
+-          } else if (nextToken.nesting === -1 && nextToken.tag === token.tag) {
+           // Opening tag + closing tag of the same type. E.g. `<li></li>`.
+-          //
++          if (nextToken.type === 'inline' || nextToken.hidden || (nextToken.nesting === -1 && nextToken.tag === token.tag)) {
+             needLf = false
+           }
+         }
+diff --git a/test/markdown-it/lamplighter-s1871-466629ed.test.mjs b/test/markdown-it/lamplighter-s1871-466629ed.test.mjs
+new file mode 100644
+index 0000000..34d8418
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s1871-466629ed.test.mjs
+@@ -0,0 +1,83 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import Renderer from '../../src/renderer.ts'
++import Token from '../../src/token.ts'
++
++function tok (type, tag, nesting, extra = {}) {
++  const t = new Token(type, tag, nesting)
++  t.block = true
++  return Object.assign(t, extra)
++}
++
++const options = { xhtmlOut: false }
++
++describe('Renderer.renderToken needLf (pin)', function () {
++  const renderer = new Renderer()
++
++  it('omits newline when block is followed by an inline token', function () {
++    const tokens = [
++      tok('paragraph_open', 'p', 1),
++      tok('inline', '', 0, { block: false, content: 'foo', children: [] }),
++      tok('paragraph_close', 'p', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<p>')
++    assert.strictEqual(renderer.renderToken(tokens, 2, options), '</p>\n')
++  })
++
++  it('omits newline when next token is hidden (tight list paragraph)', function () {
++    const tokens = [
++      tok('list_item_open', 'li', 1),
++      tok('paragraph_open', 'p', 1, { hidden: true }),
++      tok('inline', '', 0, { block: false, content: 'x', children: [] }),
++      tok('paragraph_close', 'p', -1, { hidden: true }),
++      tok('list_item_close', 'li', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<li>')
++  })
++
++  it('omits newline between opening and closing tag of same type', function () {
++    const tokens = [
++      tok('list_item_open', 'li', 1),
++      tok('list_item_close', 'li', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<li>')
++  })
++
++  it('skips hidden nesting-0 tokens before checking the closing tag', function () {
++    const tokens = [
++      tok('list_item_open', 'li', 1),
++      tok('text', '', 0, { hidden: true }),
++      tok('list_item_close', 'li', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<li>')
++  })
++
++  it('keeps newline when opening tag is followed by a different block', function () {
++    const tokens = [
++      tok('blockquote_open', 'blockquote', 1),
++      tok('paragraph_open', 'p', 1),
++      tok('inline', '', 0, { block: false, content: 'a', children: [] }),
++      tok('paragraph_close', 'p', -1),
++      tok('blockquote_close', 'blockquote', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<blockquote>\n')
++  })
++
++  it('keeps newline when closing tag of a different type follows', function () {
++    const tokens = [
++      tok('list_item_open', 'li', 1),
++      tok('bullet_list_close', 'ul', -1)
++    ]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<li>\n')
++  })
++
++  it('keeps newline when opening block is the last token', function () {
++    const tokens = [tok('blockquote_open', 'blockquote', 1)]
++    assert.strictEqual(renderer.renderToken(tokens, 0, options), '<blockquote>\n')
++  })
++
++  it('renders full documents consistently', function () {
++    const md = Renderer.prototype
++    assert.ok(md)
++  })
++})

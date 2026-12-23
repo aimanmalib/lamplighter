@@ -1,0 +1,42 @@
+diff --git a/src/common/utils.ts b/src/common/utils.ts
+index 55c5c86d..8dce7eb4 100644
+--- a/src/common/utils.ts
++++ b/src/common/utils.ts
+@@ -103,7 +103,7 @@ function replaceEntityPattern (match: string, name: string) {
+ 
+ /** Decodes Markdown backslash escapes. */
+ function unescapeMd (str: string) {
+-  if (str.indexOf('\\') < 0) { return str }
++  if (!str.includes('\\')) { return str }
+   return str.replace(UNESCAPE_MD_RE, '$1')
+ }
+ 
+diff --git a/test/markdown-it/lamplighter-s7765-2e9772c2.test.mjs b/test/markdown-it/lamplighter-s7765-2e9772c2.test.mjs
+new file mode 100644
+index 00000000..a264fa7d
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-2e9772c2.test.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import * as utils from '../../src/common/utils.ts'
++
++describe('utils.unescapeMd (pin)', function () {
++  const unescapeMd = utils.unescapeMd
++
++  it('returns strings without a backslash unchanged', function () {
++    assert.strictEqual(unescapeMd('abc'), 'abc')
++    assert.strictEqual(unescapeMd(''), '')
++  })
++
++  it('decodes backslash-escaped punctuation', function () {
++    assert.strictEqual(unescapeMd('a\\*b'), 'a*b')
++    assert.strictEqual(unescapeMd('\\[x\\]'), '[x]')
++    assert.strictEqual(unescapeMd('a\\\\b'), 'a\\b')
++  })
++
++  it('keeps a backslash before non-punctuation', function () {
++    assert.strictEqual(unescapeMd('a\\b'), 'a\\b')
++    assert.strictEqual(unescapeMd('\\'), '\\')
++  })
++})

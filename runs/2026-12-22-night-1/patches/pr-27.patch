@@ -1,0 +1,44 @@
+diff --git a/src/ruler.ts b/src/ruler.ts
+index d23689da..9a4ff4f6 100644
+--- a/src/ruler.ts
++++ b/src/ruler.ts
+@@ -68,7 +68,7 @@ class Ruler<Args extends unknown[], Result> {
+       this.__cache__![chain] = []
+ 
+       this.__rules__.forEach(rule => {
+-        if (rule.enabled && rule.alt.indexOf(chain) >= 0) {
++        if (rule.enabled && rule.alt.includes(chain)) {
+           this.__cache__![chain].push(rule.fn)
+         }
+       })
+diff --git a/test/markdown-it/lamplighter-s7765-e78ebf4f.test.mjs b/test/markdown-it/lamplighter-s7765-e78ebf4f.test.mjs
+new file mode 100644
+index 00000000..5911a937
+--- /dev/null
++++ b/test/markdown-it/lamplighter-s7765-e78ebf4f.test.mjs
+@@ -0,0 +1,25 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import Ruler from '../../src/ruler.ts'
++
++describe('Ruler alt chain membership', function () {
++  it('should include only enabled rules whose alt list contains the chain', function () {
++    const ruler = new Ruler()
++
++    function a () { return 'A' }
++    function b () { return 'B' }
++    function c () { return 'C' }
++    function d () { return 'D' }
++
++    ruler.push('a', a, { alt: ['paragraph'] })
++    ruler.push('b', b, { alt: [] })
++    ruler.push('c', c, { alt: ['paragraph'] })
++    ruler.push('d', d, { alt: ['list', 'paragraph'] })
++    ruler.disable('c')
++
++    assert.deepStrictEqual(ruler.getRules('paragraph'), [a, d])
++    assert.deepStrictEqual(ruler.getRules('list'), [d])
++    assert.deepStrictEqual(ruler.getRules(''), [a, b, d])
++    assert.deepStrictEqual(ruler.getRules('missing'), [])
++  })
++})
