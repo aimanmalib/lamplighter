@@ -5,7 +5,7 @@
 <p align="center"><a href="https://sonarcloud.io/summary/new_code?id=aimanmalib_lamplighter"><img src="https://sonarcloud.io/api/project_badges/measure?project=aimanmalib_lamplighter&amp;metric=alert_status" alt="SonarQube quality gate of the crew"></a> <a href="package.json"><img src="https://img.shields.io/badge/node-22-12261F" alt="Node.js 22"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-12261F" alt="Licence: Apache-2.0"></a></p>
 
 <p align="center"><b>A night crew of AI agents that fixes small SonarQube issues and merges only what it can prove.</b><br>
-<a href="#try-to-break-it"><b>offline demo: kill it yourself</b></a> · <a href="runs/2026-12-22-night-1/rendered/MORNING-REPORT.md">morning report</a> · <a href="runs/2026-12-22-night-1/run.log">run log</a> · <a href="#how-to-run-a-night">run a night</a> · <a href="#limits">limits</a> · <a href="docs/configuration.md">configuration</a> · <a href="docs/decisions">decisions</a><br>
+<a href="https://youtu.be/_lZCYVLsEK8"><b>▶︎ video, 145 s</b></a> · <a href="#try-to-break-it"><b>offline demo: kill it yourself</b></a> · <a href="runs/2026-12-22-night-1/rendered/MORNING-REPORT.md">morning report</a> · <a href="runs/2026-12-22-night-1/run.log">run log</a> · <a href="#how-to-run-a-night">run a night</a> · <a href="#limits">limits</a> · <a href="docs/configuration.md">configuration</a> · <a href="docs/decisions">decisions</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a></p>
 
 In one untouched night of 6.03 hours the crew merged 38 fixes, and SonarQube confirmed all 38 issues closed. It was killed three times and repeated no finished work.
@@ -26,7 +26,7 @@ Built for the [Night Shift AI Hackathon](https://www.wemakedevs.org/hackathons/n
 | How well you used Omega | [How Lamplighter uses Omega](#how-lamplighter-uses-omega), with the file for each part |
 | How well the two tools work together | [`src/agents/gatekeeper.ts`](src/agents/gatekeeper.ts), the only code that merges. It refused [pull request 24](https://github.com/aimanmalib/lamplighter-markdown-it/pull/24) that night |
 | Would a real team leave this running? | [Morning report](runs/2026-12-22-night-1/rendered/MORNING-REPORT.md), [what a night costs](#what-a-night-costs), [before you leave it running](#before-you-leave-it-running) |
-| Demo video | In production. Until it is here, `bash demo/run.sh` shows the plug test live |
+| Demo video | [Lamplighter in 145 seconds](https://youtu.be/_lZCYVLsEK8): the recorded night, one issue from start to finish, the plug test and the morning report |
 
 ## Try to break it
 
