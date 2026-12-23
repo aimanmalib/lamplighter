@@ -110,12 +110,12 @@ On `night-1` that was 43 workflows with [43 checkpoint files](runs/2026-12-22-ni
 | Fix attempts thrown away | 2 |
 | Test suite runs that were red, then green on the same commit | 12 |
 | Planned kills survived | 3 of 3 |
-| Open issues, before and after | 274 to 235 |
+| Open issues, before and after | 274 to 235 (38 fixed by the crew, and one more that SonarQube stopped listing after pull request 22) |
 
 [The online check](runs/2026-12-22-night-1/VERIFY.txt) made 124 checks: 123 passed, none failed, and one is a note about the longest quiet time.
 
 - **Three issues were left for a person.** Two fixes passed the tests, but the gate was `ERROR` for maintainability, so pull requests [24](https://github.com/aimanmalib/lamplighter-markdown-it/pull/24) and [32](https://github.com/aimanmalib/lamplighter-markdown-it/pull/32) stay open. For the third issue every fix broke the test suite.
-- **It stopped because the queue was empty,** about two minutes after the sixth hour. The rules did not allow most of the 235 issues that remain.
+- **It stopped because the queue was empty,** about two minutes after the sixth hour. The rules did not allow most of the 235 issues that remain. That is one fewer than 274 minus the 38 fixes, because SonarQube stopped listing one issue after pull request 22.
 - **The rehearsals before it went worse.** The first one merged nothing, because Tirion's shell sandbox could not start. The evening check now has to [run a command](docs/decisions/0015-ready-must-run-a-command.md). The second blamed good fixes for the target's unsteady speed tests. A red suite is now [run again on the same commit](docs/decisions/0016-a-red-suite-is-asked-again.md).
 
 <p align="center"><img src="docs/images/morning-report-mobile.png" width="300" alt="The same morning report on a phone"></p>
