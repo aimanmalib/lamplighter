@@ -2,7 +2,7 @@
 
 <h1 align="center">Lamplighter</h1>
 
-<p align="center"><a href="https://sonarcloud.io/summary/new_code?id=aimanmalib_lamplighter"><img src="https://sonarcloud.io/api/project_badges/measure?project=aimanmalib_lamplighter&amp;metric=alert_status" alt="SonarQube quality gate of the crew"></a> <a href="package.json"><img src="https://img.shields.io/badge/node-22-12261F" alt="Node.js 22"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-12261F" alt="Licence: Apache-2.0"></a></p>
+<p align="center"><a href="https://sonarcloud.io/summary/new_code?id=aimanmalib_lamplighter"><img src="https://sonarcloud.io/api/project_badges/measure?project=aimanmalib_lamplighter&amp;metric=alert_status" alt="SonarQube quality gate of the crew"></a> <a href="https://sonarcloud.io/component_measures?id=aimanmalib_lamplighter&amp;metric=coverage"><img src="https://sonarcloud.io/api/project_badges/measure?project=aimanmalib_lamplighter&amp;metric=coverage" alt="Test coverage of the crew, measured by SonarQube"></a> <a href="package.json"><img src="https://img.shields.io/badge/node-22-12261F" alt="Node.js 22"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-12261F" alt="Licence: Apache-2.0"></a></p>
 
 <p align="center"><b>A night crew of AI agents that fixes small SonarQube issues and merges only what it can prove.</b><br>
 <a href="https://youtu.be/_lZCYVLsEK8"><b>▶︎ video, 145 s</b></a> · <a href="#try-to-break-it"><b>offline demo: kill it yourself</b></a> · <a href="runs/2026-12-22-night-1/rendered/MORNING-REPORT.md">morning report</a> · <a href="runs/2026-12-22-night-1/run.log">run log</a> · <a href="#how-to-run-a-night">run a night</a> · <a href="#limits">limits</a> · <a href="docs/configuration.md">configuration</a> · <a href="docs/decisions">decisions</a><br>
@@ -140,7 +140,7 @@ These are the `costUsdMicros` fields of [the journal](runs/2026-12-22-night-1/ru
 | No merge without a green gate | [`src/agents/gatekeeper.ts`](src/agents/gatekeeper.ts) and [its tests](test/gatekeeper.test.ts). One test fails if any other file can merge |
 | The night happened as reported | `npm run verify -- runs/2026-12-22-night-1` checks the hash chain, the length, the drills, and asks SonarQube and GitHub about each merge |
 | Tirion wrote the crew | `npm run ledger` counts the lines of `src/` with git: 9,323 of 9,323 come from Tirion sessions. Briefs are in [`build/briefs`](build/briefs), raw results in [`build/tirion`](build/tirion) |
-| The crew meets its own standard | [SonarQube project of the crew](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter): default gate, unchanged |
+| The crew meets its own standard | [SonarQube project of the crew](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter): default gate, unchanged and passed. On 23 December 2026 SonarQube measured 95.6 % test coverage and no open issues |
 | The target improves | [SonarQube project of the target](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter-markdown-it) |
 
 On 23 December 2026 the suite, `npm test`, ran 921 tests in 56 files from a fresh clone. All passed.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 (23 December 2026)
+
+No change to the crew: `src/` and `scripts/` are the same as in 1.0.0.
+
+### Added
+
+- `docs/examples/on-end-webhook.sh`: an example `on-end` hook that sends the morning report to a Slack or Discord webhook, with its tests.
+- `.nojekyll`, so that GitHub Pages serves the HTML report as it is.
+
+### Changed
+
+- The README explains how to send the report to the team, and shows the test coverage that SonarQube measures for the crew.
+- SonarQube now analyses `docs/examples` too.
+
 ## 1.0.0 (23 December 2026)
 
 Built from 22 December 2026 for the Night Shift hackathon.
