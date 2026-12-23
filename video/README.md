@@ -1,5 +1,7 @@
 # Demo film
 
+Watch it: <https://youtu.be/_lZCYVLsEK8> (145 seconds, English captions).
+
 Sources of the film. The rendered files, the voice and the fonts stay out of the repository.
 
 - [`skrip.json`](skrip.json): the narration, as captioned (`sari`) and as read aloud (`baca`).
