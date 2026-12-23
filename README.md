@@ -25,7 +25,7 @@ Built for the [Night Shift AI Hackathon](https://www.wemakedevs.org/hackathons/n
 | How well you used Tirion and SonarQube | [Build ledger](docs/BUILD-LEDGER.md): each brief with its Tirion session. [Merged pull requests](https://github.com/aimanmalib/lamplighter-markdown-it/pulls?q=is%3Apr+is%3Amerged), each behind the default SonarQube gate |
 | How well you used Omega | [How Lamplighter uses Omega](#how-lamplighter-uses-omega), with the file for each part |
 | How well the two tools work together | [`src/agents/gatekeeper.ts`](src/agents/gatekeeper.ts), the only code that merges. It refused [pull request 24](https://github.com/aimanmalib/lamplighter-markdown-it/pull/24) that night |
-| Would a real team leave this running? | [Morning report](runs/2026-12-22-night-1/rendered/MORNING-REPORT.md), [what a night costs](#what-a-night-costs), [before you leave it running](#before-you-leave-it-running) |
+| Would a real team leave this running? | [Morning report](runs/2026-12-22-night-1/rendered/MORNING-REPORT.md), [what a night costs](#what-a-night-costs), [before you leave it running](#before-you-leave-it-running), [the report in the team's chat](docs/examples/on-end-webhook.sh) (step 7 there) |
 | Demo video | [Lamplighter in 145 seconds](https://youtu.be/_lZCYVLsEK8): the recorded night, one issue from start to finish, the plug test and the morning report |
 
 ## Try to break it
@@ -143,7 +143,7 @@ These are the `costUsdMicros` fields of [the journal](runs/2026-12-22-night-1/ru
 | The crew meets its own standard | [SonarQube project of the crew](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter): default gate, unchanged |
 | The target improves | [SonarQube project of the target](https://sonarcloud.io/project/overview?id=aimanmalib_lamplighter-markdown-it) |
 
-On 23 December 2026 the suite, `npm test`, ran 904 tests in 55 files from a fresh clone. All passed.
+On 23 December 2026 the suite, `npm test`, ran 921 tests in 56 files from a fresh clone. All passed.
 
 ## How to run a night
 
@@ -185,6 +185,15 @@ For the commands below, set `LAMPLIGHTER_STATE=~/.local/state/lamplighter` so th
 ```cron
 0 22 5 1 * $HOME/lamplighter/scripts/clock-out.sh night-2 >> $HOME/night-2.out 2>&1
 ```
+
+7. **Send the report to the team.** When a night ends, `clock-out.sh` runs `~/.local/state/lamplighter/on-end` if that file exists. [docs/examples/on-end-webhook.sh](docs/examples/on-end-webhook.sh) posts the numbers and "What went wrong" to a Slack or Discord webhook. It needs `curl` and `jq`:
+
+```sh
+cp docs/examples/on-end-webhook.sh ~/.local/state/lamplighter/on-end
+(umask 077 && cat > ~/.local/state/lamplighter/webhook-url)   # paste the webhook URL, Enter, Ctrl-D
+```
+
+`night-1` posted nothing to a chat. This example was added after that night.
 
 ### Settings you are likely to change
 
