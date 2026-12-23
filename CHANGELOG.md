@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (23 December 2026)
 
 Built from 22 December 2026 for the Night Shift hackathon.
 
